@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- fenêtre de terminal -->
+  <rect x="6" y="14" width="116" height="100" rx="14" fill="#2e3436"/>
+  <rect x="6" y="14" width="116" height="20" rx="14" fill="#454c4f"/>
+  <rect x="6" y="26" width="116" height="8" fill="#454c4f"/>
+  <!-- tortue -->
+  <ellipse cx="98" cy="80" rx="9" ry="7.5" fill="#8ae234"/>
+  <circle cx="101" cy="78" r="1.8" fill="#2e3436"/>
+  <ellipse cx="46" cy="96" rx="8" ry="5.5" fill="#8ae234"/>
+  <ellipse cx="80" cy="96" rx="8" ry="5.5" fill="#8ae234"/>
+  <path d="M30 92 Q32 56 63 54 Q94 56 92 92 Z" fill="#4e9a06"/>
+  <path d="M40 88 Q42 66 63 64 Q84 66 86 88 Z" fill="#73d216"/>
+  <path d="M63 64 L63 88 M48 72 L78 72 M44 82 L82 82" stroke="#4e9a06" stroke-width="3" fill="none"/>
+  <rect x="26" y="89" width="70" height="6" rx="3" fill="#4e9a06"/>
+  <!-- invite -->
+  <path d="M20 46 L28 52 L20 58" stroke="#fcaf3e" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

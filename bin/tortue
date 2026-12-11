@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Lanceur de Tortue
+DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+cd "$PWD" 2>/dev/null
+PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m tortue "$@"
