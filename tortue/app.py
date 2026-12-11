@@ -44,6 +44,15 @@ CSS = b"""
     margin: 0;
     min-height: 0;
 }
+/* Floating: no scroll indicators (Adwaita dashed undershoot line) or focus outline */
+.tortue-floating undershoot, .tortue-floating overshoot {
+    background: none;
+    border: none;
+    box-shadow: none;
+}
+.tortue-floating textview, .tortue-floating textview text, .tortue-floating scrolledwindow {
+    outline: none;
+}
 .tortue-prompt {
     color: @theme_selected_bg_color;
     font-weight: bold;

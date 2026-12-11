@@ -13,7 +13,7 @@ Python 3 + GTK 3 + VTE 2.91 (le moteur de gnome-terminal).
 | Touche | Action |
 |---|---|
 | Entrée | Exécuter |
-| Shift+Entrée | Nouvelle ligne (jusqu'à `max_lines` lignes visibles) |
+| Shift+Entrée | Nouvelle ligne (boîte fixe : jusqu'à `max_lines` lignes visibles ; flottante : tout reste affiché) |
 | Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+A | Copier / couper / coller / tout sélectionner |
 | Suppr (sélection) | Effacer la sélection |
 | Ctrl+Z / Ctrl+Shift+Z | Annuler / rétablir (GtkSourceView) |
@@ -53,7 +53,9 @@ En mode direct, Ctrl+Shift+C / Ctrl+Shift+V copient et collent comme dans gnome-
 - `floating` : pas de boîte ni de bordure. On écrit directement après le prompt du shell, sur la ligne du curseur, comme dans
   gnome-terminal ou kitty. La saisie garde les mêmes fonctions (sélection, Ctrl+C/V, Shift+Entrée, historique, complétion).
   Le texte suit la grille du terminal (police, largeur de cellule, retour à la ligne au bord). Si une saisie
-  de plusieurs lignes arrive en bas de l'écran, le terminal défile pour lui faire de la place. Dans le mode `password`, le champ masqué
+  de plusieurs lignes arrive en bas de l'écran, le terminal défile pour lui faire de la place. Comme dans un vrai terminal,
+  tout le texte reste affiché (`max_lines` ne s'applique pas, la limite est la hauteur de l'écran) et les lignes
+  après la première repartent de la colonne 0. Dans le mode `password`, le champ masqué
   se place lui aussi après l'invite (« [sudo] password: »). Le mode `direct` ne change pas.
 
 ## Apparence
@@ -70,3 +72,17 @@ Le prompt reste celui de starship.
 - **ble.sh** : Tortue termine les commandes par `C-j` et envoie le multi-ligne en bracketed paste. Ça fonctionne
   avec readline comme avec ble.sh (même si `enable-bracketed-paste off` est dans `.inputrc`).
 - Les commandes qui commencent par une espace ne vont pas dans l'historique.
+
+## Saisie flottante : fonctionnement et limites
+- **Placement** : la saisie est un enfant de `Gtk.Overlay` posé par-dessus VTE, positionné par `get-child-position` à la
+  ligne et à la taille exactes du texte. Pas de calque `pass-through` plein écran : GDK 3 y teste mal les clics, et la
+  saisie ne les recevait plus (clic gauche, collage au clic du milieu) dès qu'elle descendait dans l'écran.
+- **Hauteur** : calculée sur la grille du terminal à chaque frappe (`_float_text_lines`), sans attendre la mise en page
+  de GtkTextView qui arrive une image trop tard et faisait défiler le début du texte au-dessus du prompt.
+- **Décalage** : seule la 1re ligne commence après le prompt (étiquette `tortue-first-line`), les suivantes en colonne 0.
+- **Indicateurs de défilement** : masqués en CSS (le trait pointillé « undershoot » d'Adwaita).
+- **Limite connue : tiret à la coupure.** Quand une longue ligne se coupe au milieu d'un mot, Pango (≥ 1.44) affiche
+  un « - » au bout de la ligne. Il n'existe qu'à l'écran : il n'est ni copié ni envoyé. GTK 3 ne permet pas de le
+  désactiver (`insert-hyphens` n'existe sur `GtkTextTag` qu'en GTK 4). Les contournements possibles (caractères
+  invisibles dans le texte, dessin du texte par Tortue, passage à GTK 4) coûtent plus qu'ils ne rapportent :
+  laissé tel quel volontairement.

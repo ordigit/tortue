@@ -71,14 +71,14 @@ class TerminalTab(Gtk.Box):
         sb = Gtk.Scrollbar(orientation=Gtk.Orientation.VERTICAL, adjustment=self.vte.get_vadjustment())
         term_box.pack_start(sb, False, False, 0)
         if self.floating:
-            # Calque transparent par-dessus le terminal pour y poser la saisie. « pass-through » : les clics
-            # hors de la saisie vont à VTE (sélection, liens), seule la zone de texte reçoit les siens.
-            overlay = Gtk.Overlay()
-            overlay.add(term_box)
-            self.float_layer = Gtk.Fixed()
-            overlay.add_overlay(self.float_layer)
-            overlay.set_overlay_pass_through(self.float_layer, True)
-            self.pack_start(overlay, True, True, 0)
+            # La saisie est posée par-dessus le terminal, à la place exacte du texte (get-child-position) :
+            # les clics hors de la saisie vont à VTE (sélection, liens). Pas de calque « pass-through » plein
+            # écran : GDK 3 y teste mal les clics et la saisie ne les reçoit plus dès qu'elle descend.
+            self.float_overlay = Gtk.Overlay()
+            self.float_overlay.add(term_box)
+            self.float_overlay.connect("get-child-position", self._float_child_position)
+            self.float_pos = (0, 0)
+            self.pack_start(self.float_overlay, True, True, 0)
         else:
             self.pack_start(term_box, True, True, 0)
 
@@ -111,7 +111,7 @@ class TerminalTab(Gtk.Box):
         self.input = InputBox(self, cfg, history, keymap, profile)
         if self.floating:
             self.input_revealer = None
-            self.float_layer.put(self.input, 0, 0)
+            self.float_overlay.add_overlay(self.input)
             for sig in ("cursor-moved", "contents-changed", "size-allocate", "char-size-changed"):
                 self.vte.connect(sig, lambda *a: self._schedule_float())
             self.vte.get_vadjustment().connect("value-changed", lambda *a: self._schedule_float())
@@ -198,12 +198,13 @@ class TerminalTab(Gtk.Box):
         if self.input.get_size_request()[0] != width:
             self.input.set_size_request(width, -1)
         self.input.set_float_indent(min(col, cols - 1) * cw)
-        lines = self.input.fit_float_height(width)
+        self.input.set_float_grid(width, cols, min(col, cols - 1), rows)
+        lines = self.input.fit_float_height()
         # Hors de l'écran quand on remonte dans l'historique : la saisie garde le focus mais ne se voit plus
         x, y = pad.left, pad.top + (row - top) * ch
-        if self.float_layer.child_get_property(self.input, "x") != x \
-                or self.float_layer.child_get_property(self.input, "y") != y:
-            self.float_layer.move(self.input, x, y)
+        if self.float_pos != (x, y):
+            self.float_pos = (x, y)
+            self.float_overlay.queue_resize()
         self._float_make_room(row, top, rows, lines)
         return False
 
@@ -221,6 +222,15 @@ class TerminalTab(Gtk.Box):
         if needed > available:
             n = needed - 1
             self.vte.feed(b"\n" * n + f"\x1b[{n}A".encode())
+
+    def _float_child_position(self, overlay, child, rect):
+        """Rectangle de la saisie flottante : sur la ligne du curseur, hauteur = celle de son texte."""
+        if child is not self.input:
+            return False
+        rect.x, rect.y = self.float_pos
+        rect.width = max(1, self.input.get_size_request()[0])
+        rect.height = max(1, self.input.get_preferred_height_for_width(rect.width)[0])
+        return True
 
     def float_typing(self):
         """Frappe dans la saisie flottante : retour en bas du terminal, comme scroll-on-keystroke."""

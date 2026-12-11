@@ -99,7 +99,7 @@ DEFAULT_FILE = """# Configuration de Tortue — décommentez et modifiez au beso
 # autocomplete = "popup"
 # "fixed" (boîte fixée en bas) ou "floating" (on écrit à la suite du prompt, comme gnome-terminal / kitty)
 # position = "fixed"
-# max_lines = 10
+# max_lines = 10   # boîte fixe seulement ; en flottant, tout le texte reste affiché
 # history_size = 5000
 # line_mode_programs = ["bash", "zsh", "fish", "sh", "python3", "ssh"]
 # password_programs = ["sudo", "su", "passwd", "ssh"]

@@ -1,4 +1,6 @@
 """Boîte de saisie : style IDE en pied d'onglet, ou « flottante » posée sur le curseur du terminal."""
+import unicodedata
+
 import gi
 
 gi.require_version("GtkSource", "4")
@@ -33,6 +35,7 @@ class InputBox(Gtk.Box):
         self.floating = self.cfg.get("position") == "floating"
         self.row_height = 0
         self.letter_spacing = 0
+        self.float_grid = None  # (largeur en px, colonnes, colonne du prompt, lignes de l'écran)
         self.get_style_context().add_class("tortue-floating" if self.floating else "tortue-input-area")
 
         frame = Gtk.Box(spacing=8)
@@ -58,6 +61,11 @@ class InputBox(Gtk.Box):
         self.buffer.set_style_scheme(None)
         self.buffer.set_max_undo_levels(200)
         self.cell_tag = self.buffer.create_tag("tortue-cells")  # espacement pour coller à la grille du terminal
+        # Flottante : seule la 1re ligne est décalée après le prompt ; les suivantes repartent de la colonne 0.
+        # Une ligne vide en fin de texte ne porte aucune étiquette : avec plusieurs lignes, le décalage passe
+        # donc par une étiquette sur la 1re ligne (qui contient au moins le saut de ligne) et la vue reste à 0.
+        self.first_tag = self.buffer.create_tag("tortue-first-line")
+        self.float_indent = 0
         self.view = GtkSource.View(buffer=self.buffer)
         # Flottante : retour à la ligne au caractère près, comme le terminal
         self.view.set_wrap_mode(Gtk.WrapMode.CHAR if self.floating else Gtk.WrapMode.WORD_CHAR)
@@ -116,6 +124,8 @@ class InputBox(Gtk.Box):
         self.pw.connect("key-press-event", self._on_pw_key)
         if self.floating:
             self.view.connect("scroll-event", self._on_float_scroll)
+            self.scroll.get_vadjustment().connect("value-changed", self._on_float_adj)
+            self.scroll.get_vadjustment().connect("changed", self._on_float_adj)
 
     # ------------------------------------------------------------------ API
     def focus_target(self):
@@ -158,25 +168,66 @@ class InputBox(Gtk.Box):
         self.view.set_pixels_inside_wrap(gap)
         self._update_max_height()
 
-    def fit_float_height(self, width):
-        """Flottante : hauteur = nombre de lignes du texte (Gtk.Fixed n'alloue que la taille minimale).
-        Renvoie le nombre de lignes du terminal occupées."""
+    def set_float_grid(self, width, cols, col, rows):
+        """Flottante : grille du terminal (largeur, colonnes, colonne du prompt, lignes de l'écran)."""
+        self.float_grid = (width, cols, col, rows)
+
+    def _float_text_lines(self):
+        """Nombre de lignes d'écran occupées par le texte, calculé sur la grille du terminal (sans attendre
+        la mise en page de GtkTextView, qui arrive une image trop tard et fait défiler le début du texte)."""
+        _w, cols, col, _rows = self.float_grid
+        total = 0
+        for i, line in enumerate(self.get_text().split("\n")):
+            cells = (col if i == 0 else 0) + sum(_cell_width(c) for c in line)
+            total += max(1, -(-cells // cols))
+        return total
+
+    def fit_float_height(self):
+        """Flottante : hauteur = nombre de lignes du texte, comme un terminal : tout le texte reste visible.
+        On ne défile que si le texte dépasse l'écran. Renvoie le nombre de lignes du terminal occupées."""
         rh = self.row_height or 1
+        if not self.float_grid:
+            return 1
+        width, _cols, _col, rows = self.float_grid
         if self.mode == PASSWORD:
             h = rh
         else:
             nat = self.view.get_preferred_height_for_width(width)[1]
-            h = max(rh, min(nat, rh * int(self.cfg["max_lines"])))
+            lines = self._float_text_lines()
+            h = rh * lines
+            # la mise en page réelle peut couper une ligne plus tôt (arrondis) : une ligne de plus au maximum,
+            # pour ne pas se fier à une hauteur périmée (ex. juste après l'envoi)
+            if h < nat <= h + rh:
+                h += rh
+            h = min(h, rh * max(1, rows))
         if self.scroll.get_min_content_height() != h:
-            self.scroll.set_min_content_height(h)
+            # dans cet ordre, pour ne jamais avoir min > max (avertissement GTK)
+            if h > self.scroll.get_min_content_height():
+                self.scroll.set_max_content_height(h)
+                self.scroll.set_min_content_height(h)
+            else:
+                self.scroll.set_min_content_height(h)
+                self.scroll.set_max_content_height(h)
         return -(-h // rh)
 
     def set_float_indent(self, px):
         """Flottante : la première ligne commence à la colonne du curseur (juste après le prompt)."""
-        if self.view.get_indent() != px:
-            self.view.set_indent(px)
+        if self.float_indent != px:
+            self.float_indent = px
+            self.first_tag.set_property("indent", px)
+            self._apply_float_indent()
         if self.pw.get_margin_start() != px:
             self.pw.set_margin_start(px)
+
+    def _apply_float_indent(self):
+        buf = self.buffer
+        multi = buf.get_line_count() > 1
+        indent = 0 if multi else self.float_indent
+        if self.view.get_indent() != indent:
+            self.view.set_indent(indent)
+        buf.remove_tag(self.first_tag, buf.get_start_iter(), buf.get_end_iter())
+        if multi:
+            buf.apply_tag(self.first_tag, buf.get_start_iter(), buf.get_iter_at_line(1))
 
     def get_text(self):
         return self.buffer.get_text(self.buffer.get_start_iter(), self.buffer.get_end_iter(), False)
@@ -335,9 +386,8 @@ class InputBox(Gtk.Box):
         return self.buffer.get_text(start, it, False)
 
     def _update_max_height(self):
-        if self.floating and self.row_height:
-            self.scroll.set_max_content_height(self.row_height * int(self.cfg["max_lines"]))
-            return
+        if self.floating:
+            return  # hauteur gérée par fit_float_height
         layout = self.view.create_pango_layout("Ag")
         lh = layout.get_pixel_size()[1]
         self.scroll.set_max_content_height(lh * int(self.cfg["max_lines"]) + 4)
@@ -349,6 +399,12 @@ class InputBox(Gtk.Box):
         if adj.get_upper() - adj.get_page_size() > 0.5:
             return False
         return self.tab.vte.event(ev)
+
+    def _on_float_adj(self, adj):
+        """Flottante : tant que tout le texte tient à l'écran, il reste calé en haut (pas de défilement)."""
+        if self.float_grid and self.mode != PASSWORD and adj.get_value() > 0 \
+                and self._float_text_lines() <= self.float_grid[3]:
+            adj.set_value(0)
 
     def _on_focus_out(self, *a):
         self._set_ghost(None)
@@ -363,6 +419,8 @@ class InputBox(Gtk.Box):
         if self.floating:
             if self.letter_spacing:
                 buf.apply_tag(self.cell_tag, buf.get_start_iter(), buf.get_end_iter())
+            self._apply_float_indent()
+            self.fit_float_height()  # tout de suite, avant le prochain dessin
             self.tab.float_typing()
         if getattr(self, "_internal", False):
             return
@@ -509,3 +567,10 @@ class InputBox(Gtk.Box):
         cr.move_to(x, y)
         PangoCairo.show_layout(cr, layout)
         return False
+
+
+def _cell_width(c):
+    """Largeur d'un caractère en cellules du terminal."""
+    if unicodedata.combining(c):
+        return 0
+    return 2 if unicodedata.east_asian_width(c) in ("W", "F") else 1
