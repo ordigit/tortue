@@ -44,6 +44,8 @@ DEFAULTS = {
         "position": "fixed",
         "max_lines": 10,
         "history_size": 5000,
+        # ssh, python… (mode repl) : Tab et ↑ passent la main au programme (complétion et historique du serveur)
+        "program_completion": True,
         # Programmes en mode « raw » (sans écran alternatif) qui gardent la boîte de saisie.
         # Tout autre programme raw (ex. claude) passe en mode direct : boîte masquée.
         "line_mode_programs": [
@@ -101,6 +103,9 @@ DEFAULT_FILE = """# Configuration de Tortue — décommentez et modifiez au beso
 # position = "fixed"
 # max_lines = 10   # boîte fixe seulement ; en flottant, tout le texte reste affiché
 # history_size = 5000
+# ssh, python… : Tab et ↑ passent la main au programme (complétion et historique du serveur).
+# false : Tab indente de 4 espaces et ↑ reste dans la boîte.
+# program_completion = true
 # line_mode_programs = ["bash", "zsh", "fish", "sh", "python3", "ssh"]
 # password_programs = ["sudo", "su", "passwd", "ssh"]
 

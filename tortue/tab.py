@@ -9,7 +9,7 @@ gi.require_version("Vte", "2.91")
 from gi.repository import Gdk, GLib, Gtk, Vte  # noqa: E402
 
 from .inputbox import InputBox  # noqa: E402
-from .ptyproc import DIRECT, PASSWORD, SHELL, PtyProcess  # noqa: E402
+from .ptyproc import DIRECT, PASSWORD, REPL, SHELL, PtyProcess  # noqa: E402
 
 PCRE2_MULTILINE = 0x00000400
 URL_RE = (r"(?:(?:https?|ftp|file)://|www\.)[^\s<>\"'`]*[^\s<>\"'`.,;:!?)\]}]")
@@ -35,6 +35,9 @@ class TerminalTab(Gtk.Box):
         self.floating = cfg["input"].get("position") == "floating"
         self._float_pending = False
         self._bg = None
+        # Saisie passée au programme (ssh, python…) après Tab ou ↑ : on tape directement dans sa ligne
+        # (complétion et historique du serveur) jusqu'à Entrée ou Ctrl+C, puis la boîte revient.
+        self.handoff = False
 
         # --- zone d'affichage ------------------------------------------
         self.vte = Vte.Terminal()
@@ -156,7 +159,7 @@ class TerminalTab(Gtk.Box):
         """Flottante : le curseur de VTE est masqué (couleur du fond) tant que c'est la saisie qui écrit."""
         if not self.floating or self._bg is None:
             return
-        if self.mode == DIRECT:
+        if self.typing_direct():
             self.vte.set_color_cursor(_rgba_or_none(self.profile.cursor))
             self.vte.set_color_cursor_foreground(_rgba_or_none(self.profile.cursor_fg))
         else:
@@ -184,7 +187,7 @@ class TerminalTab(Gtk.Box):
     def _place_float(self):
         """Pose la saisie sur la ligne du curseur, à partir de la colonne du curseur (fin du prompt)."""
         self._float_pending = False
-        if self.mode == DIRECT or not self.vte.get_realized():
+        if self.typing_direct() or not self.vte.get_realized():
             return False
         cw, ch = self.vte.get_char_width(), self.vte.get_char_height()
         rows, cols = self.vte.get_row_count(), self.vte.get_column_count()
@@ -281,6 +284,7 @@ class TerminalTab(Gtk.Box):
     def _apply_mode(self, mode):
         old = self.mode
         self.mode = mode
+        self.handoff = False
         current = self.window.current_tab() is self
         self.input.set_mode(mode)
         self._float_cursor()
@@ -301,8 +305,37 @@ class TerminalTab(Gtk.Box):
         else:
             self.input_revealer.set_reveal_child(show)
 
+    def typing_direct(self):
+        """Le clavier va directement au programme : mode direct, ou ligne passée au programme (handoff)."""
+        return self.mode == DIRECT or self.handoff
+
+    def start_handoff(self, text):
+        """Passe la ligne au programme (ssh, python…) : son texte suivi de la touche qui a déclenché (Tab, ↑)."""
+        if self.mode != REPL:
+            return
+        self.handoff = True
+        self._show_input(False)
+        self._float_cursor()
+        self.vte.grab_focus()
+        self.send_raw(text)
+
+    def key_up_sequence(self):
+        """Séquence de la flèche ↑ telle que le programme l'attend (mode curseur normal ou applicatif)."""
+        return "\x1bOA" if self.proc.app_cursor else "\x1b[A"
+
+    def end_handoff(self):
+        if not self.handoff:
+            return False
+        self.handoff = False
+        self._float_cursor()
+        if self.mode != DIRECT:
+            self._show_input(True)
+            if self.window.current_tab() is self:
+                self.input.focus_target().grab_focus()
+        return False
+
     def focus(self):
-        if self.mode == DIRECT:
+        if self.typing_direct():
             self.vte.grab_focus()
         else:
             self.input.focus_target().grab_focus()
@@ -370,6 +403,22 @@ class TerminalTab(Gtk.Box):
     # ------------------------------------------------------------ clavier VTE
     def _on_vte_key(self, vte, ev):
         actions = self.keymap.actions(ev)
+        if self.handoff:
+            state = ev.state & Gtk.accelerator_get_default_mod_mask()
+            ctrl = state & Gdk.ModifierType.CONTROL_MASK
+            if "copy" in actions and vte.get_has_selection():
+                self.copy_terminal()
+                return True
+            if "direct_paste" in actions or (ctrl and ev.keyval in (Gdk.KEY_v, Gdk.KEY_V)):
+                vte.paste_clipboard()
+                return True
+            if ctrl and ev.keyval in (Gdk.KEY_c, Gdk.KEY_C):
+                self.send_raw("\x03")  # envoyé par nous : la ligne du programme est forcément annulée
+                self.end_handoff()
+                return True
+            if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+                GLib.idle_add(self.end_handoff)  # après que VTE a envoyé la touche
+            return False  # tout va au programme, comme dans un terminal classique
         if self.mode == DIRECT:
             if "direct_copy" in actions and vte.get_has_selection():
                 self.copy_terminal()
@@ -428,7 +477,7 @@ class TerminalTab(Gtk.Box):
             if link:
                 Gtk.show_uri_on_window(self.window, link, ev.time)
                 return True
-        if ev.button == 2 and self.mode != DIRECT:
+        if ev.button == 2 and not self.typing_direct():
             text = Gtk.Clipboard.get(Gdk.SELECTION_PRIMARY).wait_for_text()
             if text:
                 self.input.insert(text)
@@ -468,7 +517,7 @@ class TerminalTab(Gtk.Box):
         menu.popup_at_pointer(ev)
 
     def paste(self):
-        if self.mode == DIRECT:
+        if self.typing_direct():
             self.vte.paste_clipboard()
             return
         text = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()

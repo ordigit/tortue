@@ -14,7 +14,7 @@ from .ptyproc import DIRECT, LINE, PASSWORD, REPL, SHELL  # noqa: E402
 PROMPTS = {SHELL: "❯", REPL: "›", LINE: "↳", PASSWORD: ""}
 TOOLTIPS = {
     SHELL: "Shell",
-    REPL: "Programme interactif : Entrée envoie la ligne",
+    REPL: "Programme interactif : Entrée envoie la ligne, Tab / ↑ passent la main au programme",
     LINE: "Programme en cours : Entrée envoie la ligne sur son entrée standard",
 }
 
@@ -314,7 +314,18 @@ class InputBox(Gtk.Box):
             if self.mode == SHELL:
                 self._complete()
             elif self.mode == REPL:
-                self.buffer.insert_at_cursor("    ")
+                text = self.get_text()
+                if self.cfg["program_completion"] and plain and k == Gdk.KEY_Tab and text.strip() \
+                        and "\n" not in text and self._cursor_at_end():
+                    self._handoff(text + "\t")  # complétion du programme (bash distant en ssh, python…)
+                else:
+                    self.buffer.insert_at_cursor("    ")  # début de ligne : indentation
+            return True
+
+        # ↑ dans une boîte vide en ssh / python : historique du programme
+        if plain and k in (Gdk.KEY_Up, Gdk.KEY_KP_Up) and self.mode == REPL and not self.get_text() \
+                and self.cfg["program_completion"]:
+            self._handoff(self.tab.key_up_sequence())
             return True
 
         if plain and k in (Gdk.KEY_Up, Gdk.KEY_KP_Up) and self.mode == SHELL and self._cursor_line() == 0:
@@ -347,6 +358,15 @@ class InputBox(Gtk.Box):
         text = entry.get_text()
         entry.set_text("")
         self.tab.send_raw(text + "\r")
+
+    def _handoff(self, text):
+        """Passe la ligne au programme : la boîte se vide et s'efface jusqu'à Entrée."""
+        self._hide_popup()
+        self._set_ghost(None)
+        self.buffer.begin_not_undoable_action()
+        self.buffer.set_text("")
+        self.buffer.end_not_undoable_action()
+        self.tab.start_handoff(text)
 
     def _submit(self):
         text = self.get_text()

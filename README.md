@@ -39,7 +39,7 @@ termios du terminal, le programme au premier plan et l'écran alternatif. Cinq m
 | `shell` | le shell est au premier plan | complétion + historique |
 | `password` | écho coupé (+ mode canonique, ou sudo avec `pwfeedback`) | champ masqué 🔑, jamais conservé ni copiable |
 | `direct` | écran alternatif (vim, less, htop, nano) **ou** programme raw (claude…) | masquée, clavier envoyé directement au programme |
-| `repl` | programme raw listé dans `line_mode_programs` (python3, ssh…) | Entrée envoie la ligne |
+| `repl` | programme raw listé dans `line_mode_programs` (python3, ssh…) | Entrée envoie la ligne ; Tab / ↑ passent la main au programme (voir plus bas) |
 | `line` | programme en mode canonique (cat, ping, `input()`) | Entrée envoie la ligne |
 
 **Autocomplétion** : l'option `input.autocomplete` prend l'une de deux valeurs.
@@ -47,6 +47,17 @@ termios du terminal, le programme au premier plan et l'écran alternatif. Cinq m
 - `inline` : suggestion grisée à la fish (historique puis fichiers). On l'accepte avec → / Fin / Tab ; Tab sans suggestion ouvre le popup.
 
 En mode direct, Ctrl+Shift+C / Ctrl+Shift+V copient et collent comme dans gnome-terminal.
+
+**ssh, python… : complétion et historique du programme** (mode `repl`). La boîte ne connaît ni les fichiers ni
+l'historique du serveur : elle passe donc la main au programme.
+- **Tab** (texte dans la boîte, curseur en fin de ligne) : la ligne est envoyée au programme suivie de Tab, sans
+  Entrée. C'est le bash distant (ou python) qui complète, avec ses fichiers et ses commandes ; Tab Tab liste les choix.
+- **↑ dans une boîte vide** : la flèche est envoyée au programme, qui affiche sa commande précédente
+  (historique du serveur, `~/.bash_history`, même sur un compte qu'on ne contrôle pas).
+- Ensuite on tape directement dans la ligne du programme, comme dans un terminal classique (Ctrl+V colle).
+  **Entrée** exécute et **Ctrl+C** annule : la boîte revient pour la commande suivante.
+- Tab dans une boîte vide ou en début de ligne indente toujours de 4 espaces (blocs python).
+- Désactivable : `program_completion = false` dans `[input]` (Tab indente alors toujours, ↑ reste dans la boîte).
 
 **Position de la boîte** : l'option `input.position` prend l'une de deux valeurs.
 - `fixed` (défaut) : boîte style IDE fixée en bas de l'onglet.

@@ -14,6 +14,7 @@ from gi.repository import GLib, Vte
 
 ALT_RE = re.compile(rb"\x1b\[\?(?:1049|1047|47)([hl])|\x1bc")
 BRACKET_RE = re.compile(rb"\x1b\[\?2004([hl])")
+CURSOR_KEYS_RE = re.compile(rb"\x1b\[\?1([hl])")  # DECCKM : flèches en mode « applicatif » (\eOA)
 
 # Modes de la boîte de saisie
 SHELL = "shell"        # shell à l'invite : complétion + historique
@@ -31,6 +32,7 @@ class PtyProcess:
         self.pid = None
         self.alt_screen = False
         self.bracketed_paste = False
+        self.app_cursor = False
         self._tail = b""
         self._outbuf = b""
         self._out_watch = None
@@ -73,6 +75,8 @@ class PtyProcess:
             self.alt_screen = m.group(1) == b"h"
         for m in BRACKET_RE.finditer(scan):
             self.bracketed_paste = m.group(1) == b"h"
+        for m in CURSOR_KEYS_RE.finditer(scan):
+            self.app_cursor = m.group(1) == b"h"
         self._tail = scan[-16:]
         self.on_output(data)
         return True
