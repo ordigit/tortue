@@ -49,8 +49,7 @@ sudo apt remove tortue
 ```
 
 ## Mise en service (plus tard)
-1. Rendre le dépôt `ordigit/tortue` public et remplacer l'adresse provisoire `ordigit@proton.me`
-   dans `project.env`, `arch/PKGBUILD` et `rpm/tortue.spec`. Vérifier le nom du projet COPR (`ordigit/tortue`).
+1. Rendre le dépôt `ordigit/tortue` public. Vérifier le nom du projet COPR (`ordigit/tortue`).
 2. **APT** : clé dédiée `gpg --quick-gen-key "Tortue APT" rsa4096 sign never` ; secrets GitHub `GPG_PRIVATE_KEY`
    (`gpg --armor --export-secret-keys`) et `GPG_KEY_ID` ; GitHub Pages → source « GitHub Actions ».
    Copier la clé publique dans `apt/tortue.gpg` (`gpg --export`) pour que le `.deb` installe la source APT.
