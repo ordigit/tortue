@@ -8,7 +8,9 @@ import errno
 import os
 import re
 import signal
+import struct
 import termios
+import time
 
 from gi.repository import GLib, Vte
 
@@ -38,6 +40,12 @@ class PtyProcess:
         self._out_watch = None
         self._in_watch = None
         self.closed = False
+        # TORTUE_LOG=dossier : enregistrement de tout ce qui passe (débogage de l'affichage, rejouable dans VTE)
+        self._log = None
+        if os.environ.get("TORTUE_LOG"):
+            d = os.environ["TORTUE_LOG"]
+            os.makedirs(d, exist_ok=True)
+            self._log = open(os.path.join(d, "tortue-%d-%d.log" % (os.getpid(), time.time() * 1000)), "ab")
         # Lancé avec -e : le processus principal n'est pas forcément un shell
         self.is_shell = os.path.basename(argv[0]) in SHELLS and "-c" not in argv[1:]
         self.pty = Vte.Pty.new_sync(Vte.PtyFlags.DEFAULT, None)
@@ -78,6 +86,7 @@ class PtyProcess:
         for m in CURSOR_KEYS_RE.finditer(scan):
             self.app_cursor = m.group(1) == b"h"
         self._tail = scan[-16:]
+        self.log(b"O", data)
         self.on_output(data)
         return True
 
@@ -96,6 +105,7 @@ class PtyProcess:
             return
         if isinstance(data, str):
             data = data.encode("utf-8")
+        self.log(b"I", data)
         self._outbuf += data
         self._flush()
 
@@ -120,7 +130,14 @@ class PtyProcess:
         return False
 
     # --- état -----------------------------------------------------------
+    def log(self, kind, data):
+        """Enregistrement : type (O sortie du programme, I entrée, S taille), heure, longueur, octets."""
+        if self._log:
+            self._log.write(kind + struct.pack(">dI", time.time(), len(data)) + data)
+            self._log.flush()
+
     def set_size(self, rows, cols):
+        self.log(b"S", struct.pack(">HH", rows, cols))
         try:
             self.pty.set_size(rows, cols)
         except GLib.Error:

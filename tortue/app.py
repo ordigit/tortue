@@ -70,7 +70,11 @@ CSS = b"""
 class TortueApp(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="io.github.tortue",
-                         flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+                         flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE
+                         # enregistrement ou autre configuration : instance séparée (sinon la fenêtre s'ouvre dans
+                         # le processus déjà lancé, avec son code et sa configuration)
+                         | (Gio.ApplicationFlags.NON_UNIQUE if os.environ.get("TORTUE_LOG")
+                            or os.environ.get("TORTUE_CONFIG") else 0))
         self.add_main_option("working-directory", ord("w"), GLib.OptionFlags.NONE, GLib.OptionArg.STRING,
                              "Dossier de départ", "DOSSIER")
         # Tout ce qui suit -e, -x ou -- est la commande à lancer (main() réécrit -e et -x en --)

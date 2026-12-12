@@ -4,7 +4,7 @@ import os
 import tomllib
 
 CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "tortue")
-CONFIG_PATH = os.path.join(CONFIG_DIR, "config.toml")
+CONFIG_PATH = os.environ.get("TORTUE_CONFIG") or os.path.join(CONFIG_DIR, "config.toml")  # TORTUE_CONFIG : autre fichier (essais)
 DATA_DIR = os.path.join(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")), "tortue")
 
 DEFAULTS = {
