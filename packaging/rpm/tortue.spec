@@ -1,5 +1,5 @@
 Name:           tortue
-Version:        0.1.0
+Version:        0.1.1
 Release:        1%{?dist}
 Summary:        GTK terminal with an IDE-style input box
 License:        GPL-3.0-or-later
@@ -45,5 +45,13 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/scalable/apps/%{name}.svg
 
 %changelog
+* Sat Dec 12 2026 ordigit <ordigit@proton.me> - 0.1.1-1
+- First public release.
+
+- GTK 3 / VTE terminal with an IDE-style input box: mouse selection, copy and paste, multi-line editing, history and bash completion
+- The box steps aside for full-screen programs (vim, less, htop) and password prompts
+- Window size is remembered, including on Wayland
+- Packages: .deb with signed APT repository (Debian, Ubuntu, Mint), COPR (Fedora)
+
 * Sat Dec 12 2026 ordigit <ordigit@proton.me> - 0.1.0-1
 - First package
