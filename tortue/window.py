@@ -1,7 +1,15 @@
 """Fenêtre principale : onglets façon gnome-terminal (barre d'onglets visible dès 2 onglets)."""
+import json
+import os
+
 from gi.repository import Gdk, Gtk, Pango
 
+from .config import DATA_DIR
 from .tab import TerminalTab
+
+# Dernière taille « normale » (ni agrandie, ni plein écran, ni en mosaïque), reprise au démarrage
+SIZE_PATH = os.path.join(DATA_DIR, "window.json")
+NOT_NORMAL = Gdk.WindowState.MAXIMIZED | Gdk.WindowState.FULLSCREEN | Gdk.WindowState.TILED
 
 ZOOMS = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.2, 1.33, 1.5, 1.7, 2.0, 2.4, 2.88, 3.4, 4.0]
 
@@ -15,7 +23,11 @@ class TortueWindow(Gtk.ApplicationWindow):
         self.profile = profile
         self.font_scale = 1.0
         self.is_fullscreen = False
+        self.win_state = None  # inconnu tant que le gestionnaire de fenêtres ne l'a pas donné
+        self.normal_size = None
         self.connect("window-state-event", self._on_state)
+        self.connect("size-allocate", self._on_size)
+        self.connect("destroy", lambda *a: self._save_size())
         self.set_icon_name("tortue")
 
         self.notebook = Gtk.Notebook(scrollable=True, show_border=False)
@@ -34,9 +46,12 @@ class TortueWindow(Gtk.ApplicationWindow):
         self.connect("delete-event", self._on_delete)
 
         first = self.new_tab(cwd, command)
-        # Taille par défaut : 80x24 comme gnome-terminal
+        # Taille par défaut : la dernière taille normale, sinon 80x24 comme gnome-terminal
+        saved = _load_size()
         cw, ch = first.vte.get_char_width(), first.vte.get_char_height()
-        if cw and ch:
+        if saved:
+            self.set_default_size(*saved)
+        elif cw and ch:
             self.set_default_size(cw * 80 + 30, ch * 24 + 70)
         else:
             self.set_default_size(980, 640)
@@ -187,8 +202,23 @@ class TortueWindow(Gtk.ApplicationWindow):
         return False
 
     def _on_state(self, win, ev):
+        self.win_state = ev.new_window_state
         self.is_fullscreen = bool(ev.new_window_state & Gdk.WindowState.FULLSCREEN)
         return False
+
+    def _on_size(self, *a):
+        if self.win_state is not None and not (self.win_state & NOT_NORMAL) and not self.is_maximized():
+            self.normal_size = tuple(self.get_size())
+
+    def _save_size(self):
+        if not self.normal_size:
+            return
+        try:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            with open(SIZE_PATH, "w", encoding="utf-8") as f:
+                json.dump({"width": self.normal_size[0], "height": self.normal_size[1]}, f)
+        except OSError:
+            pass
 
     def _zoom(self, action):
         if action == "zoom_reset":
@@ -199,3 +229,13 @@ class TortueWindow(Gtk.ApplicationWindow):
             self.font_scale = ZOOMS[i]
         for i in range(self.notebook.get_n_pages()):
             self.notebook.get_nth_page(i).vte.set_font_scale(self.font_scale)
+
+
+def _load_size():
+    try:
+        with open(SIZE_PATH, encoding="utf-8") as f:
+            d = json.load(f)
+        w, h = int(d["width"]), int(d["height"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return (w, h) if w >= 200 and h >= 120 else None
