@@ -116,18 +116,24 @@ if ((BUILD_ONLY)); then
 fi
 
 step "Installation (dépendances résolues par le gestionnaire de paquets)"
+pkg_remove() {
+    case $FAMILY in
+        debian) $SUDO env DEBIAN_FRONTEND=noninteractive apt-get remove -y -q tortue >/dev/null ;;
+        fedora) $SUDO dnf remove -y -q tortue >/dev/null ;;
+        arch)   $SUDO pacman -R --noconfirm tortue >/dev/null ;;   # -q n'existe pas avec -R
+    esac
+}
+# Tortue déjà installé (test précédent interrompu) : apt et dnf n'installeraient pas un paquet de même
+# version et on testerait l'ancien code. On le retire d'abord.
+case $FAMILY in
+    debian) dpkg -s tortue &>/dev/null ;;
+    fedora) rpm -q tortue &>/dev/null ;;
+    arch)   pacman -Q tortue &>/dev/null ;;
+esac && { pkg_remove; echo "  ancien Tortue retiré"; }
 case $FAMILY in
     debian) $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$PKG" >/dev/null ;;
-    # fedora) $SUDO dnf install -y -q "$PKG" >/dev/null ;;
-    # -> FIX Fedora : un test qui échoue avant la désinstallation laisse l'ancien Tortue installé ; « dnf install »
-    #    d'un rpm de même version/release ne fait alors rien et on teste l'ANCIEN code. On retire d'abord, puis
-    #    on installe : remplacé par les 2 lignes suivantes.
-    fedora) rpm -q tortue &>/dev/null && $SUDO dnf remove -y -q tortue >/dev/null
-            $SUDO dnf install -y -q "$PKG" >/dev/null ;;
-    # arch)   $SUDO pacman -U --noconfirm -q "$PKG" >/dev/null ;;
-    # -> FIX Arch (erreur : invalid option '-q') : -q n'existe pas pour -U (seulement -S/-Q) ; la sortie est déjà
-    #    envoyée vers /dev/null. Remplacé par la ligne suivante (-q retiré) :
-    arch)   $SUDO pacman -U --noconfirm "$PKG" >/dev/null ;;
+    fedora) $SUDO dnf install -y -q "$PKG" >/dev/null ;;
+    arch)   $SUDO pacman -U --noconfirm "$PKG" >/dev/null ;;   # -q n'existe pas avec -U
 esac
 ok "installé"
 
@@ -137,8 +143,7 @@ for f in /usr/bin/tortue /usr/lib/tortue/bin/tortue /usr/lib/tortue/tortue/app.p
          /usr/share/icons/hicolor/scalable/apps/tortue.svg; do
     [[ -e $f ]] || fail "manquant : $f"
 done
-
-#[[ $(command -v tortue) == /usr/bin/tortue ]] || fail "la commande tortue n'est pas /usr/bin/tortue" -> FIX Fedora ligne erreur donc remplace apr les 4 lignes suivantes
+# Chemins comparés une fois résolus : sur Fedora, /bin est un lien vers /usr/bin
 hash -r
 found=$(command -v tortue || true)
 [[ -n $found && $(readlink -f "$found") == "$(readlink -f /usr/bin/tortue)" ]] \
@@ -190,23 +195,14 @@ if ((GUI)); then
         tail -20 "$LOG" >&2
         fail "Tortue s'est arrêté (code $rc) : journal complet dans $LOG"
     fi
-    # grep -qi "traceback" "$LOG" && { tail -20 "$LOG" >&2; fail "exception Python pendant l'exécution (voir $LOG)"; }
-    # -> FIX Arch (python-cairo manquant) : les erreurs levées dans un callback GTK (dessin) s'impriment sans
-    #    « Traceback », juste « TypeError: ... » ; le test passait donc à tort. Remplacé par la ligne suivante,
-    #    qui détecte aussi toute ligne « XxxError: » / « XxxException: » (2 lignes avec le tail) :
+    # Une erreur dans un rappel GTK (dessin) s'affiche sans « Traceback », juste « TypeError: … »
     grep -Eqi "traceback|^[A-Za-z_.]+(Error|Exception):" "$LOG" \
         && { tail -20 "$LOG" >&2; fail "exception Python pendant l'exécution (voir $LOG)"; }
 fi
 
 if ((!KEEP)); then
     step "Désinstallation"
-    case $FAMILY in
-        debian) $SUDO env DEBIAN_FRONTEND=noninteractive apt-get remove -y -q tortue >/dev/null ;;
-        fedora) $SUDO dnf remove -y -q tortue >/dev/null ;;
-        # arch)   $SUDO pacman -R --noconfirm -q tortue >/dev/null ;;
-        # -> FIX Arch : même erreur que pour -U, -q est invalide avec -R. Remplacé par la ligne suivante (-q retiré) :
-        arch)   $SUDO pacman -R --noconfirm tortue >/dev/null ;;
-    esac
+    pkg_remove
     [[ ! -e /usr/bin/tortue && ! -e /usr/lib/tortue ]] || fail "des fichiers restent après la désinstallation"
     ok "plus aucun fichier de Tortue"
 fi

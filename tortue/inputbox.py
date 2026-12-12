@@ -88,12 +88,7 @@ class InputBox(Gtk.Box):
         pw_page.pack_start(lock, False, False, 0)
         if self.floating:
             lock.set_no_show_all(True)
-        # self.pw = Gtk.Entry(visibility=False, invisible_char="●", has_frame=False,
-        #                     placeholder_text="Entrée pour valider (jamais conservé)" if self.floating
-        #                     else "Mot de passe — Entrée pour valider (jamais conservé)")
-        # -> FIX Fedora (erreur ligne 91 : TypeError: Must be number, not str)
-        #    invisible_char est un guint (caractère Unicode) : le PyGObject récent de Fedora refuse
-        #    une chaîne dans le constructeur (Mint l'acceptait). Remplacé par les 4 lignes suivantes :
+        # invisible_char par la méthode : le PyGObject récent (Fedora) refuse une chaîne dans le constructeur
         self.pw = Gtk.Entry(visibility=False, has_frame=False,
                             placeholder_text="Entrée pour valider (jamais conservé)" if self.floating
                             else "Mot de passe — Entrée pour valider (jamais conservé)")

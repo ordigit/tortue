@@ -3,11 +3,9 @@ import os
 import shlex
 import sys
 
-# -> FIX WSL (pas de boutons réduire/agrandir) : sous WSLg, GTK utilise Wayland et dessine lui-même sa barre de
-#    titre, avec seulement la croix (gtk-decoration-layout par défaut = "menu:close"). En X11, la barre est
-#    dessinée par WSLg avec tous ses boutons. On force donc X11 seulement sous WSL, avec repli sur Wayland
-#    si X11 est absent ; sur un vrai Linux, ou si l'utilisateur a déjà défini GDK_BACKEND, on ne touche à rien.
-#    Doit être fait AVANT l'import de Gtk. Ajoute les 4 lignes de code suivantes :
+# WSL : en Wayland, WSLg laisse GTK dessiner la barre de titre avec la seule croix ; en X11, WSLg la dessine
+# avec réduire et agrandir. On préfère donc X11 sous WSL (repli sur Wayland), avant l'import de Gtk.
+# Sur un vrai Linux, ou si GDK_BACKEND est déjà défini, rien ne change.
 def _is_wsl():
     return bool(os.environ.get("WSL_DISTRO_NAME")) or os.path.exists("/proc/sys/fs/binfmt_misc/WSLInterop")
 
