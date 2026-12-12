@@ -188,7 +188,7 @@ If the file has a syntax error, Tortue prints it and starts with the defaults.
 | `history_size` | `5000` | Commands kept in the history |
 | `program_completion` | `true` | In ssh, python…: Tab and ↑ are handed to the program. `false`: Tab indents and ↑ stays in the box |
 | `line_mode_programs` | shells, python, ssh, psql… | Raw-mode programs that keep the input box (`repl` mode); any other raw program gets `direct` mode |
-| `password_programs` | sudo, su, ssh, gpg… | Programs that read a password one character at a time |
+| `password_programs` | sudo, su, ssh, doas… | Programs that read a password one character at a time |
 
 ### `[keybindings]`
 Every shortcut can be changed, in GTK accelerator format: `<Control>`, `<Shift>`, `<Alt>`, `<Super>` followed by

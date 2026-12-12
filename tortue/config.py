@@ -56,8 +56,11 @@ DEFAULTS = {
             "bash", "zsh", "fish", "sh", "dash", "ksh",
             "python", "python3", "ipython", "irb", "psql", "mysql", "sqlite3", "ssh",
         ],
-        # Programmes qui lisent un mot de passe caractère par caractère (ex. sudo avec pwfeedback)
-        "password_programs": ["sudo", "su", "passwd", "ssh", "sshpass", "doas", "pkexec", "gpg", "pinentry", "mysql", "psql"],
+        # Programmes qui lisent un mot de passe caractère par caractère (ex. sudo avec pwfeedback).
+        # Jamais de programme à readline (gpg, psql, mysql…) : readline coupe aussi l'écho
+        # pour ses questions ordinaires, qui seraient alors masquées à tort.
+        # Leurs vrais mots de passe gardent le mode canonique et sont détectés sans cette liste.
+        "password_programs": ["sudo", "su", "passwd", "ssh", "sshpass", "doas", "pkexec", "pinentry"],
     },
     # Format d'accélérateur GTK : <Control>, <Shift>, <Alt>, <Super>
     "keybindings": {
