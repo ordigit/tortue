@@ -10,6 +10,15 @@ name: release
 on:
   push:
     tags: ["v*"]
+  # Republier un tag existant avec ce workflow-ci (tags protégés : impossible de les déplacer après un échec)
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag à publier (ex. v0.1.1)"
+        required: true
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
   contents: write
@@ -21,11 +30,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Outils (apt-ftparchive n'est pas installé sur ubuntu-latest)
+        run: sudo apt-get update -q && sudo apt-get install -y -q apt-utils
 
       - name: Vérifier que le tag correspond à la version
         run: |
           v=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' tortue/__init__.py)
-          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME ≠ version $v"; exit 1; }
+          [ "v$v" = "$TAG" ] || { echo "Tag $TAG ≠ version $v"; exit 1; }
 
       - name: Importer la clé GPG
         run: |
@@ -45,9 +59,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch -q --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"   # tag annoté complet
-          notes=$(git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME")
-          gh release create "$GITHUB_REF_NAME" dist/tortue_*_all.deb --title "Tortue ${GITHUB_REF_NAME#v}" --notes "$notes"
+          git fetch -q --force origin "refs/tags/$TAG:refs/tags/$TAG"   # tag annoté complet
+          notes=$(git tag -l --format='%(contents:body)' "$TAG")
+          gh release create "$TAG" dist/tortue_*_all.deb --title "Tortue ${TAG#v}" --notes "$notes"
 
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -66,6 +80,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
       - uses: KSXGitHub/github-actions-deploy-aur@v3
         with:
           pkgname: tortue
@@ -74,4 +90,4 @@ jobs:
           commit_username: ordigit
           commit_email: ${{ vars.AUR_EMAIL }}
           ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-          commit_message: "Tortue ${{ github.ref_name }}"
+          commit_message: "Tortue ${{ env.TAG }}"
