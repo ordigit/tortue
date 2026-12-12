@@ -1,0 +1,77 @@
+# MODÈLE, INACTIF ICI. À copier dans .github/workflows/release.yml du futur dépôt « tortue »
+# (une fois Tortue dans son propre dépôt). Déclenché par le tag vX.Y.Z que pousse packaging/release.sh.
+#
+#   deb   : .deb attaché à la Release GitHub + dépôt APT signé publié sur GitHub Pages
+#   aur   : PKGBUILD poussé sur l'AUR (somme sha256 et .SRCINFO recalculés)
+#   Fedora: rien ici. COPR reconstruit tout seul grâce à son webhook GitHub (voir packaging/README.md)
+#
+# Secrets : GPG_PRIVATE_KEY, GPG_KEY_ID (dépôt APT), AUR_SSH_PRIVATE_KEY (compte AUR).
+# Variable : AUR_EMAIL.
+name: release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier que le tag correspond à la version
+        run: |
+          v=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' tortue/__init__.py)
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME ≠ version $v"; exit 1; }
+
+      - name: Importer la clé GPG
+        run: |
+          echo "${{ secrets.GPG_PRIVATE_KEY }}" | gpg --batch --import
+          gpg --export "${{ secrets.GPG_KEY_ID }}" > packaging/apt/tortue.gpg
+
+      # Le dépôt publié ne contient que la dernière version : apt n'a besoin que de celle-là
+      # (les anciennes restent téléchargeables dans les Releases GitHub).
+      - name: Construire le .deb et le dépôt APT
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          ./packaging/build-deb.sh
+          ./packaging/apt/build-repo.sh
+
+      - name: Release GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch -q --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"   # tag annoté complet
+          notes=$(git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME")
+          gh release create "$GITHUB_REF_NAME" dist/tortue_*_all.deb --title "Tortue ${GITHUB_REF_NAME#v}" --notes "$notes"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/repo
+
+  pages:
+    needs: deb
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
+
+  aur:
+    needs: deb          # l'archive du tag doit exister pour calculer la somme sha256
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: KSXGitHub/github-actions-deploy-aur@v3
+        with:
+          pkgname: tortue
+          pkgbuild: packaging/arch/PKGBUILD
+          updpkgsums: true
+          commit_username: ordigit
+          commit_email: ${{ vars.AUR_EMAIL }}
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: "Tortue ${{ github.ref_name }}"

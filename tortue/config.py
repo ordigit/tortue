@@ -1,7 +1,11 @@
 """Configuration de Tortue : ~/.config/tortue/config.toml (fusionné avec les défauts)."""
 import copy
 import os
-import tomllib
+
+try:
+    import tomllib  # Python ≥ 3.11 : bibliothèque standard
+except ModuleNotFoundError:  # Python 3.10 (Ubuntu 22.04, Mint 21) : même module, paquet python3-tomli
+    import tomli as tomllib
 
 CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "tortue")
 CONFIG_PATH = os.environ.get("TORTUE_CONFIG") or os.path.join(CONFIG_DIR, "config.toml")  # TORTUE_CONFIG : autre fichier (essais)

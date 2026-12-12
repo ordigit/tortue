@@ -1,0 +1,22 @@
+# Maintainer: ordigit <ordigit@proton.me>
+# Paquet AUR de Tortue. pkgver est mis à jour par packaging/release.sh ;
+# la somme sha256 et .SRCINFO sont recalculés par l'Action GitHub au moment de pousser sur l'AUR.
+pkgname=tortue
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="GTK terminal with an IDE-style input box (selection, multi-line editing, history, bash completion)"
+arch=('any')
+url="https://github.com/ordigit/tortue"
+license=('GPL-3.0-or-later')
+depends=('python' 'python-gobject' 'gtk3' 'vte3' 'gtksourceview4' 'bash')
+makedepends=('make')
+optdepends=('bash-completion: completion of command arguments (git, systemctl…)')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+    cd "$pkgname-$pkgver"
+    make install DESTDIR="$pkgdir" PREFIX=/usr
+    install -Dm 644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+    install -Dm 644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

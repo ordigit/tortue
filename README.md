@@ -1,99 +1,245 @@
 # 🐢 Tortue
 
-Terminal au style gnome-terminal avec une **boîte de saisie style IDE** en pied de page.
-Python 3 + GTK 3 + VTE 2.91 (le moteur de gnome-terminal).
+**A Linux terminal with an IDE-style input box.**
 
-## Lancer / installer
+Tortue looks and feels like gnome-terminal, but you type your commands in a real text editor at the bottom of the
+window. Select with the mouse, copy and paste with Ctrl+C / Ctrl+V, edit multi-line commands with Shift+Enter,
+undo with Ctrl+Z. Then press Enter to run.
+
+The box gets out of the way when it should. Full-screen programs (vim, less, htop, nano) and interactive tools
+receive your keystrokes directly, and password prompts get a masked field that is never saved or copied.
+
+Built with Python 3, GTK 3 and VTE 2.91 (the engine behind gnome-terminal).
+
+*Version française : [README.fr.md](README.fr.md)*
+
+## Who is Tortue for?
+
+Tortue is for people who want to keep the usual editor and IDE shortcuts (copy, paste, select all, undo) in a
+terminal that still does everything a terminal is expected to do.
+
+In a classic terminal, Ctrl+C stops the running program instead of copying, Ctrl+V does not paste and the mouse
+cannot place the cursor in a command. Tortue keeps the habits you already have from your editor, without giving
+up tabs, the shell, full-screen programs, ssh or sudo.
+
+## Installation
+
+### Debian, Ubuntu, Linux Mint
+Download `tortue_X.Y.Z_all.deb` from the [Releases](https://github.com/ordigit/tortue/releases) page, then:
 ```bash
-./bin/tortue          # lancer depuis le dossier
-./install.sh          # menu Applications + commande « tortue » (~/.local/bin)
+sudo apt install ./tortue_X.Y.Z_all.deb
+```
+The package also adds the Tortue APT repository: later versions arrive with your regular system updates
+(`sudo apt update && sudo apt upgrade`).
+
+### Arch Linux, Manjaro, EndeavourOS (AUR)
+```bash
+yay -S tortue          # or any other AUR helper; updates come with yay -Syu
 ```
 
-## Boîte de saisie
-| Touche | Action |
+### Fedora (COPR)
+```bash
+sudo dnf copr enable ordigit/tortue
+sudo dnf install tortue    # updates come with sudo dnf upgrade
+```
+
+### From source (any distribution)
+Install the dependencies, then run the installer. It adds a `tortue` command in `~/.local/bin` and an entry in
+the applications menu.
+
+| Distribution | Dependencies |
 |---|---|
-| Entrée | Exécuter |
-| Shift+Entrée | Nouvelle ligne (boîte fixe : jusqu'à `max_lines` lignes visibles ; flottante : tout reste affiché) |
-| Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+A | Copier / couper / coller / tout sélectionner |
-| Suppr (sélection) | Effacer la sélection |
-| Ctrl+Z / Ctrl+Shift+Z | Annuler / rétablir (GtkSourceView) |
-| ↑ / ↓ | Historique (propre à Tortue : `~/.local/share/tortue/history`) |
-| Tab | Autocomplétion |
-| Ctrl+Shift+C | Interrompre (SIGINT) |
-| Ctrl+D (boîte vide) | EOF |
-| Ctrl+Shift+F | Rechercher dans la sortie |
-| Ctrl+Shift+T / W | Nouvel onglet / fermer |
-| Ctrl+PgUp / PgDn, Ctrl+Shift+Tab / Ctrl+Tab | Onglet précédent / suivant (en boucle) |
-| Ctrl+± / Ctrl+0 | Zoom |
-| F11 | Plein écran |
+| Debian / Ubuntu | `sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-vte-2.91 gir1.2-gtksource-4 bash-completion` |
+| Arch | `sudo pacman -S python-gobject gtk3 vte3 gtksourceview4 bash-completion` |
+| Fedora | `sudo dnf install python3-gobject gtk3 vte291 gtksourceview4 bash-completion` |
 
-Ctrl+C copie la sélection la plus récente : celle de la boîte, ou celle de la zone du terminal.
-Tous les raccourcis se changent dans `~/.config/tortue/config.toml` (créé au premier lancement).
+```bash
+git clone https://github.com/ordigit/tortue.git
+cd tortue
+./install.sh           # or ./bin/tortue to try it without installing
+```
+Python 3.11 or newer is required. Python 3.10 works too with the `tomli` module (`python3-tomli`).
 
-## Comment sont gérés les 3 problèmes
-Tortue lit lui-même la sortie du PTY (il n'est pas branché directement sur VTE). Il connaît donc à tout moment l'état
-termios du terminal, le programme au premier plan et l'écran alternatif. Cinq modes en découlent (`ptyproc.py`) :
+## How it works
 
-| Mode | Détection | Boîte |
+Tortue reads the terminal output itself instead of plugging the shell straight into VTE. It therefore always
+knows the terminal state (echo, canonical mode), which program is in the foreground and whether the alternate
+screen is active. From that it picks one of five modes:
+
+| Mode | When | Input box |
 |---|---|---|
-| `shell` | le shell est au premier plan | complétion + historique |
-| `password` | écho coupé (+ mode canonique, ou sudo avec `pwfeedback`) | champ masqué 🔑, jamais conservé ni copiable |
-| `direct` | écran alternatif (vim, less, htop, nano) **ou** programme raw (claude…) | masquée, clavier envoyé directement au programme |
-| `repl` | programme raw listé dans `line_mode_programs` (python3, ssh…) | Entrée envoie la ligne ; Tab / ↑ passent la main au programme (voir plus bas) |
-| `line` | programme en mode canonique (cat, ping, `input()`) | Entrée envoie la ligne |
+| `shell` | the shell is waiting at its prompt | completion + history |
+| `password` | echo is off (sudo, ssh, passwd…) | masked field 🔑, never kept nor copyable |
+| `direct` | full-screen program (vim, less, htop) or raw-mode tool not listed in `line_mode_programs` | hidden, keys go straight to the program |
+| `repl` | raw-mode program listed in `line_mode_programs` (python3, ssh…) | Enter sends the line; Tab and ↑ are handed to the program |
+| `line` | program reading whole lines (cat, ping, Python `input()`) | Enter sends the line |
 
-**Autocomplétion** : l'option `input.autocomplete` prend l'une de deux valeurs.
-- `popup` : menu IDE alimenté par la vraie complétion bash (bash-completion, donc git, apt, etc.).
-- `inline` : suggestion grisée à la fish (historique puis fichiers). On l'accepte avec → / Fin / Tab ; Tab sans suggestion ouvre le popup.
+**Completion.** In `popup` mode, Tab opens an IDE-style menu fed by the real bash completion (bash-completion, so
+git, apt, systemctl… complete their arguments). In `inline` mode, a grey suggestion appears as you type, like fish
+(history first, then files): accept it with → / End / Tab.
 
-En mode direct, Ctrl+Shift+C / Ctrl+Shift+V copient et collent comme dans gnome-terminal.
+**ssh, python and other interactive programs** (`repl` mode). The box cannot see the files or history of a remote
+server, so it hands over to the program: Tab sends the line followed by Tab (the remote bash completes it), and ↑
+in an empty box shows the program's own previous command. Enter runs it, Ctrl+C cancels, and the box comes back.
 
-**ssh, python… : complétion et historique du programme** (mode `repl`). La boîte ne connaît ni les fichiers ni
-l'historique du serveur : elle passe donc la main au programme.
-- **Tab** (texte dans la boîte, curseur en fin de ligne) : la ligne est envoyée au programme suivie de Tab, sans
-  Entrée. C'est le bash distant (ou python) qui complète, avec ses fichiers et ses commandes ; Tab Tab liste les choix.
-- **↑ dans une boîte vide** : la flèche est envoyée au programme, qui affiche sa commande précédente
-  (historique du serveur, `~/.bash_history`, même sur un compte qu'on ne contrôle pas).
-- Ensuite on tape directement dans la ligne du programme, comme dans un terminal classique (Ctrl+V colle).
-  **Entrée** exécute et **Ctrl+C** annule : la boîte revient pour la commande suivante.
-- Tab dans une boîte vide ou en début de ligne indente toujours de 4 espaces (blocs python).
-- Désactivable : `program_completion = false` dans `[input]` (Tab indente alors toujours, ↑ reste dans la boîte).
 
-**Position de la boîte** : l'option `input.position` prend l'une de deux valeurs.
-- `fixed` (défaut) : boîte style IDE fixée en bas de l'onglet.
-- `floating` : pas de boîte ni de bordure. On écrit directement après le prompt du shell, sur la ligne du curseur, comme dans
-  gnome-terminal ou kitty. La saisie garde les mêmes fonctions (sélection, Ctrl+C/V, Shift+Entrée, historique, complétion).
-  Le texte suit la grille du terminal (police, largeur de cellule, retour à la ligne au bord). Si une saisie
-  de plusieurs lignes arrive en bas de l'écran, le terminal défile pour lui faire de la place. Comme dans un vrai terminal,
-  tout le texte reste affiché (`max_lines` ne s'applique pas, la limite est la hauteur de l'écran) et les lignes
-  après la première repartent de la colonne 0. Dans le mode `password`, le champ masqué
-  se place lui aussi après l'invite (« [sudo] password: »). Le mode `direct` ne change pas.
+## Input bar: fixed or floating
 
-## Apparence
-`appearance.theme` prend l'une de trois valeurs :
-- `kitty` (défaut) : couleurs, police et marge (`window_padding_width`) lues dans `~/.config/kitty/kitty.conf`, en suivant les `include`.
-  Changer de thème dans kitty change aussi celui de Tortue au prochain lancement.
-- `gnome-terminal` : profil par défaut de gnome-terminal.
-- `/chemin/theme.conf` : n'importe quel fichier de thème kitty.
+Set with `position` in the `[input]` section. Both modes have exactly the same features (mouse selection,
+Ctrl+C / Ctrl+V, Shift+Enter, undo, history, completion); only the placement changes.
 
-La fenêtre démarre maximisée et garde la barre de titre de Cinnamon (`general.start_mode`). F11 bascule le vrai plein écran.
-Le prompt reste celui de starship.
+**`fixed`** (default): an IDE-style input bar docked at the bottom of every tab, below the terminal output.
+- The output scrolls above it, the bar never moves.
+- It grows with multi-line commands up to `max_lines` visible lines, then scrolls inside.
+- The prompt stays in the terminal above; the bar is where you type.
 
-## Notes
-- **ble.sh** : Tortue termine les commandes par `C-j` et envoie le multi-ligne en bracketed paste. Ça fonctionne
-  avec readline comme avec ble.sh (même si `enable-bracketed-paste off` est dans `.inputrc`).
-- Les commandes qui commencent par une espace ne vont pas dans l'historique.
+**`floating`**: no bar and no border. You type right after the shell prompt, on the cursor line, as in
+gnome-terminal or kitty.
+- The text follows the terminal grid: same font, same cell width, wraps at the edge of the window.
+- The first line starts after the prompt; the following lines start at column 0, like a real terminal.
+- Every line stays visible (`max_lines` does not apply; the limit is the height of the window). When a
+  multi-line command reaches the bottom of the screen, the terminal scrolls to make room.
+- Password prompts also appear after the prompt (« [sudo] password: »), as a masked field.
 
-## Saisie flottante : fonctionnement et limites
-- **Placement** : la saisie est un enfant de `Gtk.Overlay` posé par-dessus VTE, positionné par `get-child-position` à la
-  ligne et à la taille exactes du texte. Pas de calque `pass-through` plein écran : GDK 3 y teste mal les clics, et la
-  saisie ne les recevait plus (clic gauche, collage au clic du milieu) dès qu'elle descendait dans l'écran.
-- **Hauteur** : calculée sur la grille du terminal à chaque frappe (`_float_text_lines`), sans attendre la mise en page
-  de GtkTextView qui arrive une image trop tard et faisait défiler le début du texte au-dessus du prompt.
-- **Décalage** : seule la 1re ligne commence après le prompt (étiquette `tortue-first-line`), les suivantes en colonne 0.
-- **Indicateurs de défilement** : masqués en CSS (le trait pointillé « undershoot » d'Adwaita).
-- **Limite connue : tiret à la coupure.** Quand une longue ligne se coupe au milieu d'un mot, Pango (≥ 1.44) affiche
-  un « - » au bout de la ligne. Il n'existe qu'à l'écran : il n'est ni copié ni envoyé. GTK 3 ne permet pas de le
-  désactiver (`insert-hyphens` n'existe sur `GtkTextTag` qu'en GTK 4). Les contournements possibles (caractères
-  invisibles dans le texte, dessin du texte par Tortue, passage à GTK 4) coûtent plus qu'ils ne rapportent :
-  laissé tel quel volontairement.
+In both modes the input disappears in `direct` mode (vim, less, htop…) and comes back when the program exits.
+
+```toml
+[input]
+position = "floating"   # or "fixed"
+max_lines = 10          # fixed bar only
+```
+
+## Themes
+
+Set with `theme` in the `[appearance]` section. Tortue does not have its own theme format: it reuses
+the one you already have.
+
+| `theme` | What Tortue reads |
+|---|---|
+| `"kitty"` (default) | `~/.config/kitty/kitty.conf`, following its `include` lines: the 16 colors, foreground, background, cursor color and shape, selection colors, `font_family`, `font_size` and `window_padding_width`. Change your kitty theme (`kitty +kitten themes`) and Tortue picks it up at its next launch. Without kitty, the kitty default colors are used. |
+| `"gnome-terminal"` | the default gnome-terminal profile: palette, font (unless it uses the system font), scrollback, and the GTK theme colors when the profile has "Use colors from system theme" on |
+| `"/path/to/file.conf"` | any kitty theme file (the name must end in `.conf`; `~` is allowed). Hundreds are available in [kitty-themes](https://github.com/kovidgoyal/kitty-themes) |
+
+The input bar and the search bar follow the terminal colors automatically.
+
+`font`, `padding` and `input_font` override what the theme gives; leave them empty (`""`, `-1`) to keep the
+theme's values. Fonts use the Pango format: `"Family Size"`, e.g. `"Fira Code 12"`.
+
+```toml
+[appearance]
+theme = "~/kitty-themes/themes/Dracula.conf"
+font = "Fira Code 12"   # keep the Dracula colors, change only the font
+```
+
+## Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| Enter | Run |
+| Shift+Enter | New line |
+| Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+A | Copy / cut / paste / select all (in the box or the terminal output) |
+| Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
+| ↑ / ↓ | History (`~/.local/share/tortue/history`) |
+| Tab | Completion |
+| Ctrl+Shift+C | Interrupt the running program (SIGINT) |
+| Ctrl+D (empty box) | End of input (EOF): quits python, ends `cat`, logs out of ssh; at the shell prompt it closes the tab, like `exit` |
+| Ctrl+Shift+F | Search the output |
+| Ctrl+Shift+T / Ctrl+Shift+W | New tab / close tab |
+| Ctrl+PgUp / Ctrl+PgDn, Ctrl+Shift+Tab / Ctrl+Tab | Previous / next tab |
+| Ctrl+± / Ctrl+0 | Zoom |
+| F11 | Full screen |
+
+In `direct` mode (vim, less…), Ctrl+C goes to the program: copy and paste with Ctrl+Shift+C / Ctrl+Shift+V,
+as in gnome-terminal. Commands that start with a space are not saved to the history.
+
+## Configuration
+
+Settings live in `~/.config/tortue/config.toml`, created with every option commented out on first launch.
+Uncomment what you want to change; anything missing keeps its default value. Changes apply the next time
+Tortue starts (close every Tortue window first).
+If the file has a syntax error, Tortue prints it and starts with the defaults.
+
+### `[general]`
+| Option | Default | Meaning |
+|---|---|---|
+| `shell` | `""` | Shell to run; empty means `$SHELL` |
+| `confirm_close` | `true` | Ask before closing a tab where a program is running |
+| `start_mode` | `"maximized"` | `"maximized"`, `"fullscreen"` or `"normal"` |
+| `copy_on_select` | `true` | Copy text to the clipboard as soon as it is selected with the mouse |
+
+### `[appearance]`
+| Option | Default | Meaning |
+|---|---|---|
+| `theme` | `"kitty"` | `"kitty"`, `"gnome-terminal"` or the path to a kitty theme file (see [Themes](#themes)) |
+| `font` | `""` | Terminal font, e.g. `"JetBrains Mono 12"`; empty = from the theme |
+| `padding` | `-1` | Inner margin in pixels; `-1` = from the theme |
+| `input_font` | `""` | Font of the input box; empty = terminal font |
+| `scrollback_lines` | `10000` | Lines kept in history when `unlimited_scrollback` is off |
+| `unlimited_scrollback` | `true` | Keep the whole output |
+| `search_match_color` | `"rgba(255, 217, 0, 0.35)"` | Highlight of every search result (any CSS color) |
+| `search_current_color` | `"rgba(255, 115, 0, 0.70)"` | Highlight of the current result |
+
+### `[input]`
+| Option | Default | Meaning |
+|---|---|---|
+| `autocomplete` | `"popup"` | `"popup"` (menu) or `"inline"` (grey suggestion) |
+| `position` | `"fixed"` | `"fixed"` or `"floating"` (see [Input bar](#input-bar-fixed-or-floating)) |
+| `max_lines` | `10` | Visible lines in the fixed box before it scrolls |
+| `history_size` | `5000` | Commands kept in the history |
+| `program_completion` | `true` | In ssh, python…: Tab and ↑ are handed to the program. `false`: Tab indents and ↑ stays in the box |
+| `line_mode_programs` | shells, python, ssh, psql… | Raw-mode programs that keep the input box (`repl` mode); any other raw program gets `direct` mode |
+| `password_programs` | sudo, su, ssh, gpg… | Programs that read a password one character at a time |
+
+### `[keybindings]`
+Every shortcut can be changed, in GTK accelerator format: `<Control>`, `<Shift>`, `<Alt>`, `<Super>` followed by
+a key name (`t`, `F11`, `Page_Down`, `plus`…). An empty string disables the shortcut.
+
+Actions: `copy`, `interrupt`, `eof`, `suspend`, `clear`, `search`, `new_tab`, `close_tab`, `next_tab`, `prev_tab`,
+`zoom_in`, `zoom_out`, `zoom_reset`, `direct_copy`, `direct_paste`, `fullscreen`.
+
+### Examples
+
+A classic terminal feel: type after the prompt, with fish-style suggestions.
+```toml
+[input]
+position = "floating"
+autocomplete = "inline"
+```
+
+Your own theme and font, and no confirmation when closing tabs.
+```toml
+[general]
+confirm_close = false
+start_mode = "normal"
+
+[appearance]
+theme = "~/.config/kitty/themes/Cobalt2.conf"
+font = "JetBrains Mono 13"
+input_font = "JetBrains Mono 12"
+padding = 8
+```
+
+Keep the input box for more tools, and remap tabs to Alt.
+```toml
+[input]
+line_mode_programs = ["bash", "zsh", "python3", "ipython", "ssh", "psql", "node", "redis-cli"]
+
+[keybindings]
+new_tab = "<Alt>t"
+close_tab = "<Alt>w"
+next_tab = "<Alt>Right"
+prev_tab = "<Alt>Left"
+```
+
+Try another configuration without touching yours: `TORTUE_CONFIG=/path/to/test.toml tortue`.
+
+## Known limitation
+In floating mode, when a long line wraps in the middle of a word, Pango draws a "-" at the end of the line. It is
+only on screen (never copied or sent) and cannot be turned off in GTK 3.
+
+## License
+Copyright © 2026 ordigit.
+
+Tortue is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License
+as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version. See [LICENSE](LICENSE).

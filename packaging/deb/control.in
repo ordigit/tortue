@@ -1,0 +1,15 @@
+Package: tortue
+Version: @VERSION@
+Section: x11
+Priority: optional
+Architecture: all
+Maintainer: @MAINTAINER@
+Depends: python3 (>= 3.10), python3 (>= 3.11) | python3-tomli, python3-gi, gir1.2-gtk-3.0, gir1.2-vte-2.91, gir1.2-gtksource-4, bash
+Recommends: bash-completion
+Installed-Size: @SIZE@
+Homepage: @HOMEPAGE@
+Description: Terminal avec boîte de saisie style IDE
+ Tortue est un terminal GTK 3 basé sur VTE (le moteur de gnome-terminal)
+ avec une boîte de saisie style IDE : sélection, copier-coller,
+ multiligne, historique et autocomplétion bash. Elle s'efface d'elle-même
+ pour vim, less, htop et les mots de passe.

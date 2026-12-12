@@ -1,0 +1,63 @@
+# Empaquetage de Tortue
+
+Rien ici ne publie quoi que ce soit tant que le dépôt GitHub `tortue` et ses secrets n'existent pas.
+Tout se construit dans `dist/` (ignoré par git).
+
+| Fichier | Rôle |
+|---|---|
+| `../Makefile` | `make install DESTDIR=… PREFIX=/usr` : arborescence commune aux trois paquets |
+| `project.env` | compte GitHub, mainteneur, URL du dépôt APT (**à compléter**) |
+| `release.sh` | publie une version : monte la version partout, vérifie, commit, tag, push |
+| `build-deb.sh` | construit `dist/tortue_<version>_all.deb` |
+| `deb/control.in` | métadonnées et dépendances Debian/Ubuntu |
+| `apt/build-repo.sh` | construit le dépôt APT signé dans `dist/repo` |
+| `apt/tortue.sources.in` | source APT installée par le `.deb` (quand `apt/tortue.gpg` existe) |
+| `arch/PKGBUILD` | paquet AUR (Arch, Manjaro, EndeavourOS) |
+| `rpm/tortue.spec` | paquet RPM pour COPR (Fedora) |
+| `github/release.yml` | modèle d'Action GitHub, à activer dans le futur dépôt `tortue` |
+
+## Publier une version
+```bash
+packaging/release.sh                    # patch : 0.1.0 → 0.1.1, notes = commits depuis la dernière version
+packaging/release.sh 1.0.0 -m "Première version stable"
+packaging/release.sh minor -n           # dry-run : montre ce qui serait fait
+packaging/release.sh -a --no-push       # inclut les modifs non commitées, ne pousse pas
+```
+Le script :
+1. refuse une version qui ne monte pas (apt, pacman et dnf ignoreraient la mise à jour) ou un tag existant ;
+2. écrit la version dans `tortue/__init__.py`, `arch/PKGBUILD`, `rpm/tortue.spec` (+ son `%changelog`) et `CHANGELOG.md` ;
+3. vérifie la syntaxe Python (3.10 minimum) et construit le `.deb` ; en cas d'échec, tout est remis comme avant ;
+4. commit (seulement le dossier de Tortue), crée le tag annoté `vX.Y.Z` (`tortue-vX.Y.Z` tant que Tortue est
+   dans un dépôt partagé), demande confirmation et pousse.
+
+Sur le tag, l'Action GitHub publie : Release GitHub avec le `.deb`, dépôt APT sur GitHub Pages, PKGBUILD sur l'AUR.
+COPR reconstruit le `.rpm` de lui-même grâce à son webhook.
+
+## Côté utilisateurs
+| Distribution | Première installation | Mises à jour |
+|---|---|---|
+| Debian / Ubuntu / Mint | `sudo apt install ./tortue_X.Y.Z_all.deb` (depuis les Releases) | `apt upgrade` (le paquet a ajouté le dépôt) |
+| Arch | `yay -S tortue` | `yay -Syu` |
+| Fedora | `sudo dnf copr enable ordigit/tortue && sudo dnf install tortue` | `dnf upgrade` |
+
+La config (`~/.config/tortue`) et l'historique (`~/.local/share/tortue`) ne sont jamais touchés par les paquets.
+
+## Tester en local
+```bash
+packaging/build-deb.sh
+sudo apt install ./dist/tortue_*_all.deb   # retirer avant le lien ~/.local/bin/tortue d'install.sh
+sudo apt remove tortue
+```
+
+## Mise en service (plus tard)
+1. Sortir Tortue dans son propre dépôt git (voir `todo.md`) et compléter `project.env`, `arch/PKGBUILD`
+   (`url`, ligne Maintainer) et `rpm/tortue.spec` (`URL`, adresse du `%changelog`).
+2. **APT** : clé dédiée `gpg --quick-gen-key "Tortue APT" rsa4096 sign never` ; secrets GitHub `GPG_PRIVATE_KEY`
+   (`gpg --armor --export-secret-keys`) et `GPG_KEY_ID` ; GitHub Pages → source « GitHub Actions ».
+   Copier la clé publique dans `apt/tortue.gpg` (`gpg --export`) pour que le `.deb` installe la source APT.
+3. **AUR** : compte sur aur.archlinux.org avec une clé SSH dédiée ; secret `AUR_SSH_PRIVATE_KEY`, variable `AUR_EMAIL`.
+   Vérifier que le nom `tortue` est libre sur l'AUR.
+4. **COPR** : compte FAS sur copr.fedorainfracloud.org, projet `tortue` (chroots Fedora voulus), paquet de type
+   SCM : URL du dépôt git, spec `packaging/rpm/tortue.spec`, méthode `spectool`, « build on tag » ; ajouter
+   le webhook GitHub indiqué dans Settings → Integrations du projet COPR.
+5. Copier `github/release.yml` dans `.github/workflows/`, puis `packaging/release.sh`.

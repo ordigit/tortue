@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Tortue
+GenericName=Terminal
+Comment=Terminal avec boîte de saisie style IDE
+Exec=tortue
+Icon=tortue
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=terminal;shell;console;command;prompt;
+StartupNotify=true
+StartupWMClass=tortue
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=Nouvelle fenêtre
+Exec=tortue

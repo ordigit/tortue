@@ -1,0 +1,6 @@
+Types: deb
+URIs: @APT_REPO@
+Suites: stable
+Components: main
+Architectures: all
+Signed-By: /usr/share/keyrings/tortue-archive-keyring.gpg
