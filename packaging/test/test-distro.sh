@@ -151,7 +151,7 @@ found=$(command -v tortue || true)
 ok "lanceur, code, menu et icône en place"
 
 step "Modules Python et bibliothèques (GTK 3, VTE 2.91, GtkSourceView 4)"
-PYTHONPATH=/usr/lib/tortue python3 - <<'EOF' || fail "import impossible (voir ci-dessus)"
+PYTHONPATH=/usr/lib/tortue python3 -B - <<'EOF' || fail "import impossible (voir ci-dessus)"
 import sys, gi
 for ns, v in (("Gtk", "3.0"), ("Vte", "2.91"), ("GtkSource", "4")):
     gi.require_version(ns, v)

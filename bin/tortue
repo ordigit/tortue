@@ -2,4 +2,7 @@
 # Lanceur de Tortue
 DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 cd "$PWD" 2>/dev/null
-PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m tortue "$@"
+# Caches .pyc dans ~/.cache/tortue, jamais à côté du code : installé dans /usr/lib, Tortue lancé en root y
+# laisserait des fichiers qu'aucun paquet ne retire. -X ne passe pas aux programmes lancés dans le terminal.
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/tortue/pycache"
+PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}" exec python3 -X pycache_prefix="$CACHE" -m tortue "$@"
