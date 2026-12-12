@@ -14,6 +14,8 @@ Tout se construit dans `dist/` (ignoré par git).
 | `apt/tortue.sources.in` | source APT installée par le `.deb` (quand `apt/tortue.gpg` existe) |
 | `arch/PKGBUILD` | paquet AUR (Arch, Manjaro, EndeavourOS) |
 | `rpm/tortue.spec` | paquet RPM pour COPR (Fedora) |
+| `test/test-distro.sh` | teste le paquet sur la distribution courante (WSL, distrobox, conteneur) |
+| `test/test-podman.sh` | lance ce test dans des conteneurs Arch, Fedora, Debian et Ubuntu |
 | `github/release.yml` | modèle d'Action GitHub, à activer dans le futur dépôt `tortue` |
 
 ## Publier une version
@@ -47,6 +49,31 @@ packaging/build-deb.sh
 sudo apt install ./dist/tortue_*_all.deb   # retirer avant le lien ~/.local/bin/tortue d'install.sh
 sudo apt remove tortue
 ```
+
+## Tester sur d'autres distributions
+`test/test-distro.sh` teste le paquet de la distribution où il tourne : construction, installation (dépendances
+résolues par apt/dnf/pacman), fichiers en place, chargement de GTK/VTE/GtkSourceView, fenêtre ouverte 5 s,
+désinstallation. Le code testé est celui du dossier, modifications non commitées comprises (fichiers ignorés exclus).
+
+**Dans des conteneurs podman** (sur cette machine, sans écran : la fenêtre s'ouvre dans Xvfb) :
+```bash
+sudo apt install podman                      # une fois
+packaging/test/test-podman.sh                # arch, fedora, debian, ubuntu 24.04, ubuntu 22.04
+packaging/test/test-podman.sh arch fedora    # seulement celles-là
+```
+Journaux dans `dist/test/<distribution>.log`. Ubuntu 22.04 vérifie Python 3.10 (secours `tomli`) et un VTE plus ancien.
+
+**Dans WSL (Windows 11)** : la fenêtre s'affiche sous Windows grâce à WSLg.
+```powershell
+wsl --install FedoraLinux-42     # nom exact : wsl --list --online
+wsl --install archlinux
+```
+Puis, dans la distribution : cloner le dépôt (`gh auth login`, puis `gh repo clone ordigit/tortue`) et lancer
+```bash
+packaging/test/test-distro.sh             # options : --build-only, --no-gui, --keep (laisser installé)
+```
+Sur Arch, le script met d'abord tout le système à jour (`pacman -Syu`, obligatoire avant d'installer sur Arch)
+et initialise le trousseau de pacman si c'est une installation neuve.
 
 ## Mise en service (plus tard)
 1. Rendre le dépôt `ordigit/tortue` public. Vérifier le nom du projet COPR (`ordigit/tortue`).
