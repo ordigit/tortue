@@ -1,5 +1,5 @@
-# MODÈLE, INACTIF ICI. À copier dans .github/workflows/release.yml du futur dépôt « tortue »
-# (une fois Tortue dans son propre dépôt). Déclenché par le tag vX.Y.Z que pousse packaging/release.sh.
+# MODÈLE, INACTIF ICI. À copier dans .github/workflows/release.yml le jour de la mise en service.
+# Déclenché par le tag vX.Y.Z que pousse packaging/release.sh.
 #
 #   deb   : .deb attaché à la Release GitHub + dépôt APT signé publié sur GitHub Pages
 #   aur   : PKGBUILD poussé sur l'AUR (somme sha256 et .SRCINFO recalculés)

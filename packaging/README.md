@@ -1,6 +1,6 @@
 # Empaquetage de Tortue
 
-Rien ici ne publie quoi que ce soit tant que le dépôt GitHub `tortue` et ses secrets n'existent pas.
+Rien ici ne publie quoi que ce soit tant que le dépôt n'est pas public et que ses secrets n'existent pas.
 Tout se construit dans `dist/` (ignoré par git).
 
 | Fichier | Rôle |
@@ -27,8 +27,7 @@ Le script :
 1. refuse une version qui ne monte pas (apt, pacman et dnf ignoreraient la mise à jour) ou un tag existant ;
 2. écrit la version dans `tortue/__init__.py`, `arch/PKGBUILD`, `rpm/tortue.spec` (+ son `%changelog`) et `CHANGELOG.md` ;
 3. vérifie la syntaxe Python (3.10 minimum) et construit le `.deb` ; en cas d'échec, tout est remis comme avant ;
-4. commit (seulement le dossier de Tortue), crée le tag annoté `vX.Y.Z` (`tortue-vX.Y.Z` tant que Tortue est
-   dans un dépôt partagé), demande confirmation et pousse.
+4. commit, crée le tag annoté `vX.Y.Z`, demande confirmation et pousse.
 
 Sur le tag, l'Action GitHub publie : Release GitHub avec le `.deb`, dépôt APT sur GitHub Pages, PKGBUILD sur l'AUR.
 COPR reconstruit le `.rpm` de lui-même grâce à son webhook.
@@ -50,8 +49,8 @@ sudo apt remove tortue
 ```
 
 ## Mise en service (plus tard)
-1. Sortir Tortue dans son propre dépôt git (voir `todo.md`) et compléter `project.env`, `arch/PKGBUILD`
-   (`url`, ligne Maintainer) et `rpm/tortue.spec` (`URL`, adresse du `%changelog`).
+1. Rendre le dépôt `ordigit/tortue` public et remplacer l'adresse provisoire `ordigit@proton.me`
+   dans `project.env`, `arch/PKGBUILD` et `rpm/tortue.spec`. Vérifier le nom du projet COPR (`ordigit/tortue`).
 2. **APT** : clé dédiée `gpg --quick-gen-key "Tortue APT" rsa4096 sign never` ; secrets GitHub `GPG_PRIVATE_KEY`
    (`gpg --armor --export-secret-keys`) et `GPG_KEY_ID` ; GitHub Pages → source « GitHub Actions ».
    Copier la clé publique dans `apt/tortue.gpg` (`gpg --export`) pour que le `.deb` installe la source APT.

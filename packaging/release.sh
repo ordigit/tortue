@@ -7,7 +7,7 @@
 #
 #   VERSION            ex. 1.0.1 (défaut : patch, soit 0.1.0 → 0.1.1)
 #   -m, --message TXT  notes de version (défaut : sujets des commits depuis la dernière version)
-#   -a, --all          inclut dans le commit de version les modifications non commitées de Tortue
+#   -a, --all          inclut dans le commit de version les modifications non commitées
 #   -n, --dry-run      affiche ce qui serait fait, sans rien modifier
 #       --no-push      commit et tag en local seulement (git push plus tard)
 #   -y, --yes          ne demande pas de confirmation avant de pousser
@@ -48,16 +48,14 @@ esac
 [[ $(printf '%s\n%s\n' "$CUR" "$NEW" | sort -V | tail -1) == "$NEW" && $NEW != "$CUR" ]] \
     || die "$NEW doit être plus grand que la version actuelle ($CUR) : apt, pacman et dnf ignoreraient la mise à jour"
 
-# Dans un dépôt partagé, tags préfixés pour ne pas se mêler au reste ; dans le dépôt tortue : vX.Y.Z
-TOP="$(git rev-parse --show-toplevel)"
-if [[ $TOP == "$ROOT" ]]; then PREFIX_TAG=v; else PREFIX_TAG=tortue-v; fi
-TAG="$PREFIX_TAG$NEW"
+PREFIX_TAG=v
+TAG="v$NEW"
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && die "le tag $TAG existe déjà"
 
 DIRTY="$(git status --porcelain -- .)"
 if [[ -n $DIRTY && $ALL == 0 ]]; then
     echo "$DIRTY" >&2
-    die "modifications non commitées dans Tortue : commitez-les d'abord, ou ajoutez -a pour les inclure"
+    die "modifications non commitées : commitez-les d'abord, ou ajoutez -a pour les inclure"
 fi
 
 if [[ -z $MESSAGE ]]; then
@@ -94,7 +92,7 @@ python3 -c "import ast,glob; [ast.parse(open(f).read(), f, feature_version=(3,10
 
 # 3. Commit, tag, push
 git add -- .
-git commit -q -m "Tortue $NEW"$'\n\n'"$MESSAGE" -- .   # seulement Tortue, pas le reste de l'index
+git commit -q -m "Tortue $NEW"$'\n\n'"$MESSAGE" -- .   # seulement ce dépôt, rien d'autre de l'index
 git tag -a "$TAG" -m "Tortue $NEW"$'\n\n'"$MESSAGE"
 echo "Commit et tag $TAG créés."
 if ((PUSH)); then
