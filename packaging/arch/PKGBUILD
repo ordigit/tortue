@@ -8,7 +8,11 @@ pkgdesc="GTK terminal with an IDE-style input box (selection, multi-line editing
 arch=('any')
 url="https://github.com/ordigit/tortue"
 license=('GPL-3.0-or-later')
-depends=('python' 'python-gobject' 'gtk3' 'vte3' 'gtksourceview4' 'bash')
+# depends=('python' 'python-gobject' 'gtk3' 'vte3' 'gtksourceview4' 'bash')
+# -> FIX Arch (TypeError: Couldn't find foreign struct converter for 'cairo.Context') : sur Arch, python-gobject
+#    ne tire pas python-cairo (simple optdepends), or GTK passe un cairo.Context aux fonctions de dessin.
+#    Remplacé par la ligne suivante (+ 'python-cairo') :
+depends=('python' 'python-gobject' 'python-cairo' 'gtk3' 'vte3' 'gtksourceview4' 'bash')
 makedepends=('make')
 optdepends=('bash-completion: completion of command arguments (git, systemctl…)')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
