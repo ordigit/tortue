@@ -77,7 +77,7 @@ et initialise le trousseau de pacman si c'est une installation neuve.
 
 ## Mise en service (plus tard)
 1. Rendre le dépôt `ordigit/tortue` public. Vérifier le nom du projet COPR (`ordigit/tortue`).
-2. **APT** : clé dédiée `gpg --quick-gen-key "Tortue APT" rsa4096 sign never` ; secrets GitHub `GPG_PRIVATE_KEY`
+2. **APT** : clé dédiée `gpg --quick-gen-key "Tortue APT <ordigit@proton.me>" ed25519 sign never` ; secrets GitHub `GPG_PRIVATE_KEY`
    (`gpg --armor --export-secret-keys`) et `GPG_KEY_ID` ; GitHub Pages → source « GitHub Actions ».
    Copier la clé publique dans `apt/tortue.gpg` (`gpg --export`) pour que le `.deb` installe la source APT.
 3. **AUR** : compte sur aur.archlinux.org avec une clé SSH dédiée ; secret `AUR_SSH_PRIVATE_KEY`, variable `AUR_EMAIL`.
