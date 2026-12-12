@@ -426,6 +426,11 @@ class TerminalTab(Gtk.Box):
             if "direct_paste" in actions:
                 vte.paste_clipboard()
                 return True
+            # VTE envoie « \r » pour Maj+Entrée comme pour Entrée : le programme ne peut pas les distinguer.
+            # Échap + \r (Alt+Entrée) = retour à la ligne dans Claude Code et la plupart des éditeurs de ligne.
+            if ev.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and ev.state & Gdk.ModifierType.SHIFT_MASK:
+                self.send_raw("\x1b\r")
+                return True
             return False  # tout le reste va au programme
         if "copy" in actions and vte.get_has_selection():
             self.copy_terminal()
