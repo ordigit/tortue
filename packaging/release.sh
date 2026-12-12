@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publie une nouvelle version de Tortue : monte la version partout, vérifie, construit le .deb en local,
-# commit, crée le tag et pousse. L'Action GitHub (packaging/github/release.yml) fait le reste à partir du tag :
+# commit, crée le tag et pousse. L'Action GitHub (.github/workflows/release.yml) fait le reste à partir du tag :
 # Release GitHub + dépôt APT, AUR, COPR.
 #
 #   packaging/release.sh [VERSION|patch|minor|major] [options]

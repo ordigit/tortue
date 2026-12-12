@@ -16,7 +16,7 @@ Tout se construit dans `dist/` (ignoré par git).
 | `rpm/tortue.spec` | paquet RPM pour COPR (Fedora) |
 | `test/test-distro.sh` | teste le paquet sur la distribution courante (WSL, distrobox, conteneur) |
 | `test/test-podman.sh` | lance ce test dans des conteneurs Arch, Fedora, Debian et Ubuntu |
-| `github/release.yml` | modèle d'Action GitHub, à activer dans le futur dépôt `tortue` |
+| `../.github/workflows/release.yml` | Action GitHub déclenchée par un tag `vX.Y.Z` : Release, dépôt APT, AUR |
 
 ## Publier une version
 ```bash
@@ -75,14 +75,14 @@ packaging/test/test-distro.sh             # options : --build-only, --no-gui, --
 Sur Arch, le script met d'abord tout le système à jour (`pacman -Syu`, obligatoire avant d'installer sur Arch)
 et initialise le trousseau de pacman si c'est une installation neuve.
 
-## Mise en service (plus tard)
-1. Rendre le dépôt `ordigit/tortue` public. Vérifier le nom du projet COPR (`ordigit/tortue`).
-2. **APT** : clé dédiée `gpg --quick-gen-key "Tortue APT <ordigit@proton.me>" ed25519 sign never` ; secrets GitHub `GPG_PRIVATE_KEY`
-   (`gpg --armor --export-secret-keys`) et `GPG_KEY_ID` ; GitHub Pages → source « GitHub Actions ».
+## Mise en service
+1. ✅ Rendre le dépôt `ordigit/tortue` public. Vérifier le nom du projet COPR (`ordigit/tortue`).
+2. ✅ **APT** : clé dédiée `gpg --quick-gen-key "Tortue APT <ordigit@proton.me>" ed25519 sign never` ; secrets GitHub `GPG_PRIVATE_KEY`
+   (`gpg --armor --export-secret-keys`) et `GPG_KEY_ID` ; GitHub Pages → source « GitHub Actions », environnement `github-pages` ouvert aux tags `v*`.
    Copier la clé publique dans `apt/tortue.gpg` (`gpg --export`) pour que le `.deb` installe la source APT.
 3. **AUR** : compte sur aur.archlinux.org avec une clé SSH dédiée ; secret `AUR_SSH_PRIVATE_KEY`, variable `AUR_EMAIL`.
    Vérifier que le nom `tortue` est libre sur l'AUR.
 4. **COPR** : compte FAS sur copr.fedorainfracloud.org, projet `tortue` (chroots Fedora voulus), paquet de type
    SCM : URL du dépôt git, spec `packaging/rpm/tortue.spec`, méthode `spectool`, « build on tag » ; ajouter
    le webhook GitHub indiqué dans Settings → Integrations du projet COPR.
-5. Copier `github/release.yml` dans `.github/workflows/`, puis `packaging/release.sh`.
+5. ✅ Action GitHub : active dans `.github/workflows/release.yml` ; l'étape AUR attend la variable `AUR_EMAIL`.
