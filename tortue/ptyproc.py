@@ -78,6 +78,14 @@ class PtyProcess:
         if not data:
             self._finish()
             return False
+        # Le pty de VTE est en mode paquet (TIOCPKT) : chaque lecture commence par un octet d'état (0 = données,
+        # sinon paquet de contrôle sans données). VTE le retire quand il lit lui-même ; transmis tel quel, ce \x00
+        # tombait au milieu d'un caractère UTF-8 coupé entre deux lectures (« ─ » -> « ��� », ligne décalée).
+        if data[0] != 0:
+            return True
+        data = data[1:]
+        if not data:
+            return True
         scan = self._tail + data
         for m in ALT_RE.finditer(scan):
             self.alt_screen = m.group(1) == b"h"
