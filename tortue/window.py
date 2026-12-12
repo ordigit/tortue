@@ -2,7 +2,7 @@
 import json
 import os
 
-from gi.repository import Gdk, Gtk, Pango
+from gi.repository import Gdk, GLib, Gtk, Pango
 
 from .config import DATA_DIR
 from .tab import TerminalTab
@@ -49,12 +49,8 @@ class TortueWindow(Gtk.ApplicationWindow):
         # Taille par défaut : la dernière taille normale, sinon 80x24 comme gnome-terminal
         saved = _load_size()
         cw, ch = first.vte.get_char_width(), first.vte.get_char_height()
-        if saved:
-            self.set_default_size(*saved)
-        elif cw and ch:
-            self.set_default_size(cw * 80 + 30, ch * 24 + 70)
-        else:
-            self.set_default_size(980, 640)
+        self.restore_size = saved or ((cw * 80 + 30, ch * 24 + 70) if cw and ch else (980, 640))
+        self.set_default_size(*self.restore_size)
 
     # ------------------------------------------------------------- onglets
     def current_tab(self):
@@ -202,6 +198,11 @@ class TortueWindow(Gtk.ApplicationWindow):
         return False
 
     def _on_state(self, win, ev):
+        # Wayland : une fenêtre ouverte agrandie revient à sa taille minimale quand on la réduit (le compositeur
+        # ne connaît aucune taille normale) ; la première fois, on lui redonne donc la taille de départ.
+        if (self.normal_size is None and ev.changed_mask & NOT_NORMAL
+                and not ev.new_window_state & NOT_NORMAL):
+            GLib.idle_add(lambda: self.resize(*self.restore_size) and False)
         self.win_state = ev.new_window_state
         self.is_fullscreen = bool(ev.new_window_state & Gdk.WindowState.FULLSCREEN)
         return False
