@@ -82,6 +82,20 @@ git, apt, systemctl… complete their arguments). In `inline` mode, a grey sugge
 server, so it hands over to the program: Tab sends the line followed by Tab (the remote bash completes it), and ↑
 in an empty box shows the program's own previous command. Enter runs it, Ctrl+C cancels, and the box comes back.
 
+**ble.sh.** Tortue ends commands with `C-j` and sends multi-line input as a bracketed paste. This works with
+readline as well as with ble.sh (even with `enable-bracketed-paste off` in `.inputrc`).
+
+## Configuration
+
+Settings live in `~/.config/tortue/config.toml`, created with every option commented out on first launch.
+Uncomment what you want to change; anything missing keeps its default value. Changes apply the next time
+Tortue starts (close every Tortue window first).
+If the file has a syntax error, Tortue prints it and starts with the defaults.
+
+The sections below explain the main settings. Every option is listed in the
+[Configuration reference](#configuration-reference).
+
+Try another configuration without touching yours: `TORTUE_CONFIG=/path/to/test.toml tortue`.
 
 ## Input bar: fixed or floating
 
@@ -152,12 +166,9 @@ font = "Fira Code 12"   # keep the Dracula colors, change only the font
 In `direct` mode (vim, less…), Ctrl+C goes to the program: copy and paste with Ctrl+Shift+C / Ctrl+Shift+V,
 as in gnome-terminal. Commands that start with a space are not saved to the history.
 
-## Configuration
+Every shortcut can be changed in the `[keybindings]` section (see [`[keybindings]`](#keybindings)).
 
-Settings live in `~/.config/tortue/config.toml`, created with every option commented out on first launch.
-Uncomment what you want to change; anything missing keeps its default value. Changes apply the next time
-Tortue starts (close every Tortue window first).
-If the file has a syntax error, Tortue prints it and starts with the defaults.
+## Configuration reference
 
 ### `[general]`
 | Option | Default | Meaning |
@@ -230,8 +241,6 @@ close_tab = "<Alt>w"
 next_tab = "<Alt>Right"
 prev_tab = "<Alt>Left"
 ```
-
-Try another configuration without touching yours: `TORTUE_CONFIG=/path/to/test.toml tortue`.
 
 ## Known limitation
 In floating mode, when a long line wraps in the middle of a word, Pango draws a "-" at the end of the line. It is
