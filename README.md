@@ -159,6 +159,7 @@ font = "Fira Code 12"   # keep the Dracula colors, change only the font
 | Ctrl+D (empty box) | End of input (EOF): quits python, ends `cat`, logs out of ssh; at the shell prompt it closes the tab, like `exit` |
 | Ctrl+Shift+F | Search the output |
 | Ctrl+Shift+T / Ctrl+Shift+W | New tab / close tab |
+| Shift+PgUp / Shift+PgDn (PgUp / PgDn outside `direct` mode) | Scroll the output up / down one page |
 | Ctrl+PgUp / Ctrl+PgDn, Ctrl+Shift+Tab / Ctrl+Tab | Previous / next tab |
 | Ctrl+± / Ctrl+0 | Zoom |
 | F11 | Full screen |

@@ -11,6 +11,9 @@ ALIASES = {
     # Rotation des onglets façon navigateur (Shift+Tab arrive comme ISO_Left_Tab)
     "next_tab": ["<Control>Tab"],
     "prev_tab": ["<Control><Shift>ISO_Left_Tab", "<Control><Shift>Tab"],
+    # Sans Maj : seulement hors mode direct (voir Window._on_key), less et vim gardent leurs touches
+    "scroll_up": ["Page_Up", "KP_Page_Up"],
+    "scroll_down": ["Page_Down", "KP_Page_Down"],
 }
 
 

@@ -186,6 +186,9 @@ class TortueWindow(Gtk.ApplicationWindow):
                     continue
                 d = 1 if action == "next_tab" else -1
                 self.notebook.set_current_page((self.notebook.get_current_page() + d) % n)
+            elif action in ("scroll_up", "scroll_down"):
+                if not self.current_tab().scroll_page(-1 if action == "scroll_up" else 1, ev):
+                    continue
             elif action == "search":
                 self.current_tab().show_search()
             elif action == "fullscreen":

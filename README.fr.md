@@ -164,6 +164,7 @@ font = "Fira Code 12"   # garder les couleurs Dracula, changer seulement la poli
 | Ctrl+D (boîte vide) | Fin de saisie (EOF) : quitte python, termine `cat`, déconnecte ssh ; à l'invite du shell, ferme l'onglet comme `exit` |
 | Ctrl+Shift+F | Rechercher dans la sortie |
 | Ctrl+Shift+T / Ctrl+Shift+W | Nouvel onglet / fermer l'onglet |
+| Shift+PgUp / Shift+PgDn (PgUp / PgDn hors mode `direct`) | Remonter / descendre d'une page dans la sortie |
 | Ctrl+PgUp / Ctrl+PgDn, Ctrl+Shift+Tab / Ctrl+Tab | Onglet précédent / suivant |
 | Ctrl+± / Ctrl+0 | Zoom |
 | F11 | Plein écran |

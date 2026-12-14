@@ -235,6 +235,18 @@ class TerminalTab(Gtk.Box):
         rect.height = max(1, self.input.get_preferred_height_for_width(rect.width)[0])
         return True
 
+    def scroll_page(self, direction, ev):
+        """Fait défiler l'historique d'une page. Faux si la touche doit aller au programme ou à la saisie."""
+        if self.proc.alt_screen:
+            return False  # vim, less… : pas d'historique, la touche leur revient
+        plain = not ev.state & Gtk.accelerator_get_default_mod_mask()
+        if plain and (self.typing_direct() or self.input.popover.get_visible()):
+            return False  # PgPréc / PgSuiv seuls : au programme en mode direct, à la liste de complétion
+        adj = self.vte.get_vadjustment()
+        top = adj.get_value() + direction * adj.get_page_size()
+        adj.set_value(max(adj.get_lower(), min(top, adj.get_upper() - adj.get_page_size())))
+        return True
+
     def float_typing(self):
         """Frappe dans la saisie flottante : retour en bas du terminal, comme scroll-on-keystroke."""
         adj = self.vte.get_vadjustment()

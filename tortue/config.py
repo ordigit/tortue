@@ -74,6 +74,9 @@ DEFAULTS = {
         "close_tab": "<Control><Shift>w",
         "next_tab": "<Control>Page_Down",
         "prev_tab": "<Control>Page_Up",
+        # Défilement d'une page dans l'historique ; PgPréc / PgSuiv seuls marchent aussi hors mode direct
+        "scroll_up": "<Shift>Page_Up",
+        "scroll_down": "<Shift>Page_Down",
         "zoom_in": "<Control>plus",
         "zoom_out": "<Control>minus",
         "zoom_reset": "<Control>0",
@@ -127,6 +130,8 @@ DEFAULT_FILE = """# Configuration de Tortue — décommentez et modifiez au beso
 # close_tab = "<Control><Shift>w"
 # next_tab = "<Control>Page_Down"
 # prev_tab = "<Control>Page_Up"
+# scroll_up = "<Shift>Page_Up"
+# scroll_down = "<Shift>Page_Down"
 # zoom_in = "<Control>plus"
 # zoom_out = "<Control>minus"
 # zoom_reset = "<Control>0"
