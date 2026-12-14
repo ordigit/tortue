@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 (2026-12-14)
 - Syntax highlighting in the input box as you type, like fish or ble.sh: commands in green (red when not found),
   options, strings, variables, operators and comments in the theme's colours. Aliases and functions from `.bashrc`
   are recognised. Turn it off with `syntax_highlight = false` in `[input]`.

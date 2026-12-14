@@ -2,7 +2,7 @@
 # Paquet AUR de Tortue. pkgver est mis à jour par packaging/release.sh ;
 # la somme sha256 et .SRCINFO sont recalculés par l'Action GitHub au moment de pousser sur l'AUR.
 pkgname=tortue
-pkgver=0.1.2
+pkgver=0.1.3
 pkgrel=1
 pkgdesc="GTK terminal with an IDE-style input box (selection, multi-line editing, history, bash completion)"
 arch=('any')
