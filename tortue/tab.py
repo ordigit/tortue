@@ -32,6 +32,7 @@ class TerminalTab(Gtk.Box):
         self.last_selection = None
         self._mode_pending = False
         self._size = (0, 0)
+        self._nudge_resize = False
         self.floating = cfg["input"].get("position") == "floating"
         self._float_pending = False
         self._bg = None
@@ -279,8 +280,24 @@ class TerminalTab(Gtk.Box):
     def _sync_size(self):
         size = (self.vte.get_row_count(), self.vte.get_column_count())
         if size != self._size and all(size):
+            nudge = self._nudge_resize and self.mode == DIRECT and size[0] > 1
+            self._nudge_resize = False
             self._size = size
-            self.proc.set_size(*size)
+            if nudge:
+                # La barre vient de se cacher : le programme a déjà dessiné pour l'ancienne taille. Après un
+                # « fg », il croit souvent avoir encore la grande taille (le SIGWINCH reçu pendant l'arrêt allait au
+                # shell) : la nouvelle taille est celle qu'il connaît déjà, Node n'émet pas « resize » et l'écran
+                # reste écrasé. Une ligne de moins puis la vraie taille l'obligent à redessiner. Délai entre les
+                # deux : deux SIGWINCH rapprochés sont fusionnés et seul le dernier serait lu.
+                self.proc.set_size(size[0] - 1, size[1])
+                GLib.timeout_add(80, self._resend_size)
+            else:
+                self.proc.set_size(*size)
+        return False
+
+    def _resend_size(self):
+        if not self.proc.closed and all(self._size):
+            self.proc.set_size(*self._size)
         return False
 
     # ------------------------------------------------------------- modes
@@ -300,6 +317,8 @@ class TerminalTab(Gtk.Box):
         current = self.window.current_tab() is self
         self.input.set_mode(mode)
         self._float_cursor()
+        # Barre fixe : la cacher agrandit le terminal (voir _sync_size)
+        self._nudge_resize = mode == DIRECT and not self.floating and self.input_revealer.get_reveal_child()
         if mode == DIRECT:
             self._show_input(False)
             if current:
