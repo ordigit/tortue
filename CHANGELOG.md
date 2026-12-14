@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 (2026-12-13)
+- Fix: after Ctrl+Z then fg, full-screen programs (Claude Code…) redraw at the right size instead of overlapping the bottom lines
+- Shift+PgUp / Shift+PgDn (and PgUp / PgDn outside full-screen programs) scroll the output one page
+
 ## 0.1.1 (2026-12-12)
 - First public release.
 

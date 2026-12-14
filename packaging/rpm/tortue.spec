@@ -1,5 +1,5 @@
 Name:           tortue
-Version:        0.1.1
+Version:        0.1.2
 Release:        1%{?dist}
 Summary:        GTK terminal with an IDE-style input box
 License:        GPL-3.0-or-later
@@ -45,6 +45,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/scalable/apps/%{name}.svg
 
 %changelog
+* Sun Dec 13 2026 ordigit <ordigit@proton.me> - 0.1.2-1
+- Fix: after Ctrl+Z then fg, full-screen programs (Claude Code…) redraw at the right size instead of overlapping the bottom lines
+- Shift+PgUp / Shift+PgDn (and PgUp / PgDn outside full-screen programs) scroll the output one page
+
 * Sat Dec 12 2026 ordigit <ordigit@proton.me> - 0.1.1-1
 - First public release.
 
