@@ -79,6 +79,10 @@ l'un de cinq modes :
 (bash-completion, donc git, apt, systemctl… complètent leurs arguments). En mode `inline`, une suggestion grisée
 apparaît pendant la frappe, comme dans fish (historique d'abord, puis fichiers) : on l'accepte avec → / Fin / Tab.
 
+**Coloration.** La commande se colore pendant la frappe, comme avec fish ou ble.sh : commande en vert, ou en rouge
+si elle est introuvable, options, chaînes, variables, opérateurs et commentaires avec les couleurs du thème. Les alias
+et fonctions de votre `.bashrc` sont reconnus. Pour désactiver : `syntax_highlight = false`.
+
 **ssh, python et autres programmes interactifs** (mode `repl`). La boîte ne connaît ni les fichiers ni
 l'historique d'un serveur distant : elle passe donc la main au programme. Tab envoie la ligne suivie de Tab (c'est
 le bash distant qui complète), et ↑ dans une boîte vide affiche la commande précédente du programme. Entrée
@@ -200,6 +204,7 @@ Tous les raccourcis se changent dans la section `[keybindings]` (voir [`[keybind
 | Option | Défaut | Rôle |
 |---|---|---|
 | `autocomplete` | `"popup"` | `"popup"` (menu) ou `"inline"` (suggestion grisée) |
+| `syntax_highlight` | `true` | Couleurs pendant la frappe ; commande introuvable en rouge |
 | `position` | `"fixed"` | `"fixed"` ou `"floating"` (voir [Boîte de saisie](#boîte-de-saisie--fixe-ou-flottante)) |
 | `max_lines` | `10` | Lignes visibles dans la boîte fixe avant qu'elle défile |
 | `history_size` | `5000` | Commandes gardées dans l'historique |

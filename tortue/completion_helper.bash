@@ -1,6 +1,16 @@
 # Helper de complétion de Tortue : exécuté avec `bash --norc --noprofile`, dans le cwd du shell de l'onglet.
 # Entrée : TORTUE_LINE (texte de la ligne jusqu'au curseur). Sortie : un candidat par ligne.
+# TORTUE_PATH : mot en cours entre guillemets ou échappé, déjà sans guillemets ; on complète alors des chemins.
 shopt -s extglob progcomp 2>/dev/null
+
+if [[ -n ${TORTUE_PATH+x} ]]; then
+    read -ra words <<< "$TORTUE_LINE"
+    case ${words[0]} in
+        cd|pushd|rmdir) compgen -d -- "$TORTUE_PATH" || compgen -f -- "$TORTUE_PATH" ;;  # comme sans guillemets
+        *) compgen -f -- "$TORTUE_PATH" ;;
+    esac
+    exit 0
+fi
 if [[ -r /usr/share/bash-completion/bash_completion ]]; then
     . /usr/share/bash-completion/bash_completion 2>/dev/null
 fi

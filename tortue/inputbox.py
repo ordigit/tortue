@@ -1,4 +1,5 @@
 """Boîte de saisie : style IDE en pied d'onglet, ou « flottante » posée sur le curseur du terminal."""
+import os
 import unicodedata
 
 import gi
@@ -8,6 +9,7 @@ gi.require_version("PangoCairo", "1.0")
 from gi.repository import Gdk, GLib, Gtk, GtkSource, Pango, PangoCairo  # noqa: E402
 
 from . import completion as comp  # noqa: E402
+from . import highlight  # noqa: E402
 from .history import HistoryCursor  # noqa: E402
 from .ptyproc import DIRECT, LINE, PASSWORD, REPL, SHELL  # noqa: E402
 
@@ -65,6 +67,11 @@ class InputBox(Gtk.Box):
         # Une ligne vide en fin de texte ne porte aucune étiquette : avec plusieurs lignes, le décalage passe
         # donc par une étiquette sur la 1re ligne (qui contient au moins le saut de ligne) et la vue reste à 0.
         self.first_tag = self.buffer.create_tag("tortue-first-line")
+        self.hl_tags = {}
+        self._hl_pending = False
+        if self.cfg.get("syntax_highlight", True):
+            self._create_highlight_tags(profile)
+            highlight.load_shell_info(cfg["general"]["shell"] or os.environ.get("SHELL") or "/bin/bash")
         self.float_indent = 0
         self.view = GtkSource.View(buffer=self.buffer)
         # Flottante : retour à la ligne au caractère près, comme le terminal
@@ -151,6 +158,7 @@ class InputBox(Gtk.Box):
             self.stack.set_visible_child_name("text")
             self.prompt.set_text(PROMPTS[mode])
             self.prompt.set_tooltip_text(TOOLTIPS.get(mode))
+            self._queue_highlight()
         if had_focus:
             self.focus_target().grab_focus()
 
@@ -377,6 +385,7 @@ class InputBox(Gtk.Box):
         self.tab.submit(text, mode)
         if mode == SHELL:
             self.history.add(text)
+            highlight.COMMANDS.add(highlight.definitions(text))
         self.hcursor.reset()
         self.buffer.begin_not_undoable_action()
         self.buffer.set_text("")
@@ -444,6 +453,7 @@ class InputBox(Gtk.Box):
             self._apply_float_indent()
             self.fit_float_height()  # tout de suite, avant le prochain dessin
             self.tab.float_typing()
+        self._queue_highlight()
         if getattr(self, "_internal", False):
             return
         self.hcursor.reset()
@@ -451,6 +461,40 @@ class InputBox(Gtk.Box):
             GLib.idle_add(self._refilter)
         if self.cfg["autocomplete"] == "inline":
             GLib.idle_add(self._update_ghost)
+
+    # --------------------------------------------- coloration syntaxique
+    def _create_highlight_tags(self, profile):
+        pal = profile.palette
+        styles = {  # couleurs de la palette du terminal : suivent le thème
+            "command": dict(foreground=pal[2]),
+            "missing": dict(foreground=pal[1]),
+            "keyword": dict(foreground=pal[12], weight=Pango.Weight.BOLD),
+            "option": dict(foreground=pal[6]),
+            "string": dict(foreground=pal[3]),
+            "comment": dict(foreground=pal[8], style=Pango.Style.ITALIC),
+            "operator": dict(foreground=pal[5]),
+            "variable": dict(foreground=pal[13]),
+        }
+        for kind in highlight.KINDS:  # ordre de création = priorité (une variable dans une chaîne)
+            self.hl_tags[kind] = self.buffer.create_tag(f"tortue-hl-{kind}", **styles[kind])
+
+    def _queue_highlight(self):
+        if self.hl_tags and not self._hl_pending:
+            self._hl_pending = True
+            GLib.idle_add(self._highlight)
+
+    def _highlight(self):
+        self._hl_pending = False
+        start, end = self.buffer.get_bounds()
+        for tag in self.hl_tags.values():
+            self.buffer.remove_tag(tag, start, end)
+        if self.mode != SHELL:
+            return False  # python, ssh… : la ligne n'est pas du bash local
+        text = self.buffer.get_text(start, end, True)
+        for a, b, kind in highlight.tokens(text, highlight.COMMANDS, self.tab.cwd()):
+            self.buffer.apply_tag(self.hl_tags[kind], self.buffer.get_iter_at_offset(a),
+                                  self.buffer.get_iter_at_offset(b))
+        return False
 
     # --------------------------------------------------- complétion popup
     def _complete(self):
@@ -474,13 +518,14 @@ class InputBox(Gtk.Box):
         if not items:
             self.view.error_bell()
             return
-        self.comp_state = {"items": items, "first": first, "cwd": cwd}
+        value, quote = comp.parse_word(word)
+        self.comp_state = {"items": items, "first": first, "cwd": cwd, "quote": quote}
         if len(items) == 1:
             self._accept_candidate(items[0])
             return
         prefix = comp.common_prefix(items)
-        if len(prefix) > len(comp.unescape(word)):
-            self._replace_word(comp.escape(prefix))
+        if len(prefix) > len(value):
+            self._replace_word(comp.requote(prefix, quote))
         self._populate(items)
 
     def _populate(self, items):
@@ -507,7 +552,7 @@ class InputBox(Gtk.Box):
     def _refilter(self):
         if not self.comp_state or not self.popover.get_visible():
             return False
-        word = comp.unescape(comp.current_word(self._line_before_cursor()))
+        word = comp.parse_word(comp.current_word(self._line_before_cursor()))[0]
         items = [c for c in self.comp_state["items"] if c.startswith(word)]
         if not items or (len(items) == 1 and items[0] == word):
             self._hide_popup()
@@ -531,7 +576,8 @@ class InputBox(Gtk.Box):
 
     def _accept_candidate(self, cand):
         st = self.comp_state or {"first": False, "cwd": self.tab.cwd()}
-        self._replace_word(comp.finalize(cand, st["cwd"], st["first"]))
+        quote = comp.parse_word(comp.current_word(self._line_before_cursor()))[1]
+        self._replace_word(comp.finalize(cand, st["cwd"], st["first"], quote))
         self._hide_popup()
         self.view.grab_focus()
 

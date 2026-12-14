@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- Syntax highlighting in the input box as you type, like fish or ble.sh: commands in green (red when not found),
+  options, strings, variables, operators and comments in the theme's colours. Aliases and functions from `.bashrc`
+  are recognised. Turn it off with `syntax_highlight = false` in `[input]`.
+- Fix: Tab completion now works inside quotes (`cd "~/Doc`, `cat 'My Files/no`) and after escaped spaces
+  (`cd My\ Fi`), and keeps the quote style you typed
+
 ## 0.1.2 (2026-12-13)
 - Fix: after Ctrl+Z then fg, full-screen programs (Claude Code…) redraw at the right size instead of overlapping the bottom lines
 - Shift+PgUp / Shift+PgDn (and PgUp / PgDn outside full-screen programs) scroll the output one page

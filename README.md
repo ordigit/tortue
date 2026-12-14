@@ -78,6 +78,10 @@ screen is active. From that it picks one of five modes:
 git, apt, systemctl… complete their arguments). In `inline` mode, a grey suggestion appears as you type, like fish
 (history first, then files): accept it with → / End / Tab.
 
+**Highlighting.** The command is coloured as you type, like fish or ble.sh: the command in green, or red when it is
+not found, then options, strings, variables, operators and comments in the theme's colours. Aliases and functions
+from your `.bashrc` are recognised. To turn it off: `syntax_highlight = false`.
+
 **ssh, python and other interactive programs** (`repl` mode). The box cannot see the files or history of a remote
 server, so it hands over to the program: Tab sends the line followed by Tab (the remote bash completes it), and ↑
 in an empty box shows the program's own previous command. Enter runs it, Ctrl+C cancels, and the box comes back.
@@ -195,6 +199,7 @@ Every shortcut can be changed in the `[keybindings]` section (see [`[keybindings
 | Option | Default | Meaning |
 |---|---|---|
 | `autocomplete` | `"popup"` | `"popup"` (menu) or `"inline"` (grey suggestion) |
+| `syntax_highlight` | `true` | Colours as you type; a command that is not found turns red |
 | `position` | `"fixed"` | `"fixed"` or `"floating"` (see [Input bar](#input-bar-fixed-or-floating)) |
 | `max_lines` | `10` | Visible lines in the fixed box before it scrolls |
 | `history_size` | `5000` | Commands kept in the history |

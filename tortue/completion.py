@@ -9,22 +9,71 @@ SPECIAL = re.compile(r"""([\s'"\\()&;<>|$!*?\[\]{}#`])""")
 
 
 def current_word(line):
-    """Mot en cours de saisie (après le dernier espace non échappé)."""
-    i = len(line)
-    while i > 0:
-        c = line[i - 1]
-        if c.isspace() and not (i >= 2 and line[i - 2] == "\\"):
-            break
-        i -= 1
-    return line[i:]
+    """Mot en cours de saisie, tel qu'il est tapé : après le dernier espace hors guillemets et non échappé."""
+    start, quote, i, n = 0, None, 0, len(line)
+    while i < n:
+        c = line[i]
+        if quote == "'":
+            if c == "'":
+                quote = None
+        elif c == "\\":
+            i += 1
+        elif quote == '"':
+            if c == '"':
+                quote = None
+        elif c in "'\"":
+            quote = c
+        elif c.isspace():
+            start = i + 1
+        i += 1
+    return line[start:]
+
+
+def parse_word(word):
+    """(valeur sans guillemets ni échappements, guillemet resté ouvert ou None)."""
+    out, quote, i, n = [], None, 0, len(word)
+    while i < n:
+        c = word[i]
+        if quote == "'":
+            if c == "'":
+                quote = None
+            else:
+                out.append(c)
+        elif c == "\\" and i + 1 < n and (quote is None or word[i + 1] in '"\\$`'):
+            i += 1
+            out.append(word[i])
+        elif quote == '"':
+            if c == '"':
+                quote = None
+            else:
+                out.append(c)
+        elif c in "'\"":
+            quote = c
+        else:
+            out.append(c)
+        i += 1
+    return "".join(out), quote
+
+
+def requote(value, quote, close=False):
+    """Réécrit une valeur dans le style du mot tapé : entre ' ou " (fermé si close), sinon avec des \\.
+
+    Le ~ du début reste hors des guillemets, sinon bash ne le remplace pas par le dossier personnel."""
+    if quote is None:
+        return escape(value)
+    tilde = ""
+    m = re.match(r"~[\w.-]*(/|$)", value)
+    if m:
+        tilde, value = m.group(0), value[m.end():]
+    if quote == "'":
+        body = value.replace("'", "'\\''")
+    else:
+        body = re.sub(r'([\\"$`])', r"\\\1", value)
+    return tilde + quote + body + (quote if close else "")
 
 
 def escape(s):
     return SPECIAL.sub(r"\\\1", s)
-
-
-def unescape(s):
-    return re.sub(r"\\(.)", r"\1", s)
 
 
 def common_prefix(items):
@@ -36,7 +85,12 @@ def common_prefix(items):
 def bash_candidates(line, cwd, callback):
     """Appelle callback(liste) dans la boucle GTK. Timeout 3 s."""
     env = dict(os.environ)
+    word = current_word(line)
+    value, quote = parse_word(word)
     env["TORTUE_LINE"] = line
+    if quote or "\\" in word or "'" in word or '"' in word:
+        # Mot entre guillemets ou échappé : bash-completion s'y perd, Tortue complète les chemins lui-même
+        env["TORTUE_PATH"] = value
     launcher = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE)
     for k, v in env.items():
         launcher.setenv(k, v, True)
@@ -67,17 +121,16 @@ def bash_candidates(line, cwd, callback):
     proc.communicate_utf8_async(None, None, done)
 
 
-def finalize(candidate, cwd, is_first_word):
-    """Texte à insérer pour un candidat : échappement + suffixe ('/' pour un dossier, sinon espace)."""
+def finalize(candidate, cwd, is_first_word, quote=None):
+    """Texte à insérer pour un candidat : échappement (ou guillemets, comme tapé) + suffixe ('/' pour un dossier,
+    sinon espace). Un guillemet ouvert reste ouvert après un dossier et se ferme après un fichier, comme bash."""
     path = os.path.join(cwd or "", os.path.expanduser(candidate))
-    if candidate.endswith("/"):
-        return escape(candidate[:-1]) + "/"
-    if os.path.isdir(path):
-        return escape(candidate) + "/"
+    if candidate.endswith("/") or os.path.isdir(path):
+        return requote(candidate.rstrip("/") + "/", quote)
     if candidate.endswith("="):
-        return escape(candidate)
-    if os.path.exists(path) or not is_first_word:
-        return escape(candidate) + " "
+        return requote(candidate, quote)
+    if os.path.exists(path) or not is_first_word or quote:
+        return requote(candidate, quote, close=True) + " "
     return candidate + " "
 
 
@@ -90,7 +143,7 @@ def display_name(candidate):
 
 def file_suggestion(word, cwd):
     """Suggestion inline pour un chemin : premier fichier correspondant (synchrone, local)."""
-    raw = unescape(word)
+    raw, quote = parse_word(word)
     expanded = os.path.expanduser(raw)
     d, base = os.path.split(expanded)
     full_dir = os.path.join(cwd or "", d) if d else (cwd or ".")
@@ -104,5 +157,5 @@ def file_suggestion(word, cwd):
         rest = n[len(base):]
         if os.path.isdir(os.path.join(full_dir, n)):
             rest += "/"
-        return escape(rest)
+        return requote(rest, quote)[1:] if quote else escape(rest)
     return None

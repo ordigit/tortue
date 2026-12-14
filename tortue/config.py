@@ -43,6 +43,8 @@ DEFAULTS = {
         # "inline" : suggestion grisée pendant la frappe (historique + fichiers),
         #            acceptée avec → ou Tab (Tab sans suggestion => popup)
         "autocomplete": "popup",
+        # Coloration de la commande pendant la frappe (style fish / ble.sh) ; commande introuvable en rouge
+        "syntax_highlight": True,
         # "fixed"    : boîte style IDE fixée en bas de l'onglet
         # "floating" : saisie directement après le prompt, comme dans un terminal classique
         "position": "fixed",
@@ -109,6 +111,7 @@ DEFAULT_FILE = """# Configuration de Tortue — décommentez et modifiez au beso
 [input]
 # "popup" (menu IDE via bash-completion) ou "inline" (suggestion grisée style fish)
 # autocomplete = "popup"
+# syntax_highlight = true   # couleurs pendant la frappe ; commande introuvable en rouge
 # "fixed" (boîte fixée en bas) ou "floating" (on écrit à la suite du prompt, comme gnome-terminal / kitty)
 # position = "fixed"
 # max_lines = 10   # boîte fixe seulement ; en flottant, tout le texte reste affiché
