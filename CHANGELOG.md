@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- New `min_lines` setting in `[input]`: height of the fixed input box when the command is short (default 1).
+  Set `min_lines = 2` for a taller box.
+
 ## 0.1.3 (2026-12-14)
 - Syntax highlighting in the input box as you type, like fish or ble.sh: commands in green (red when not found),
   options, strings, variables, operators and comments in the theme's colours. Aliases and functions from `.bashrc`

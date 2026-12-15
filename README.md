@@ -124,6 +124,7 @@ In both modes the input disappears in `direct` mode (vim, less, htop…) and com
 ```toml
 [input]
 position = "floating"   # or "fixed"
+min_lines = 1           # fixed bar only: height when empty
 max_lines = 10          # fixed bar only
 ```
 
@@ -201,6 +202,7 @@ Every shortcut can be changed in the `[keybindings]` section (see [`[keybindings
 | `autocomplete` | `"popup"` | `"popup"` (menu) or `"inline"` (grey suggestion) |
 | `syntax_highlight` | `true` | Colours as you type; a command that is not found turns red |
 | `position` | `"fixed"` | `"fixed"` or `"floating"` (see [Input bar](#input-bar-fixed-or-floating)) |
+| `min_lines` | `1` | Height of the fixed box, in lines, when the command is short |
 | `max_lines` | `10` | Visible lines in the fixed box before it scrolls |
 | `history_size` | `5000` | Commands kept in the history |
 | `program_completion` | `true` | In ssh, python…: Tab and ↑ are handed to the program. `false`: Tab indents and ↑ stays in the box |

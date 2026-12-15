@@ -419,8 +419,10 @@ class InputBox(Gtk.Box):
             return  # hauteur gérée par fit_float_height
         layout = self.view.create_pango_layout("Ag")
         lh = layout.get_pixel_size()[1]
-        self.scroll.set_max_content_height(lh * int(self.cfg["max_lines"]) + 4)
-        self.scroll.set_min_content_height(lh)
+        max_lines = max(1, int(self.cfg["max_lines"]))
+        min_lines = min(max(1, int(self.cfg["min_lines"])), max_lines)
+        self.scroll.set_max_content_height(lh * max_lines + 4)
+        self.scroll.set_min_content_height(lh * min_lines)
 
     def _on_float_scroll(self, view, ev):
         """Molette sur la saisie flottante : fait défiler le terminal tant que la saisie n'a rien à faire défiler."""

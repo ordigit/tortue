@@ -48,6 +48,8 @@ DEFAULTS = {
         # "fixed"    : boîte style IDE fixée en bas de l'onglet
         # "floating" : saisie directement après le prompt, comme dans un terminal classique
         "position": "fixed",
+        # Hauteur de la boîte fixe : min_lines au repos, grandit jusqu'à max_lines puis défile
+        "min_lines": 1,
         "max_lines": 10,
         "history_size": 5000,
         # ssh, python… (mode repl) : Tab et ↑ passent la main au programme (complétion et historique du serveur)
@@ -114,6 +116,7 @@ DEFAULT_FILE = """# Configuration de Tortue — décommentez et modifiez au beso
 # syntax_highlight = true   # couleurs pendant la frappe ; commande introuvable en rouge
 # "fixed" (boîte fixée en bas) ou "floating" (on écrit à la suite du prompt, comme gnome-terminal / kitty)
 # position = "fixed"
+# min_lines = 1    # hauteur de la boîte fixe au repos (boîte fixe seulement)
 # max_lines = 10   # boîte fixe seulement ; en flottant, tout le texte reste affiché
 # history_size = 5000
 # ssh, python… : Tab et ↑ passent la main au programme (complétion et historique du serveur).

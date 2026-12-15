@@ -129,6 +129,7 @@ termine.
 ```toml
 [input]
 position = "floating"   # ou "fixed"
+min_lines = 1           # boîte fixe seulement : hauteur au repos
 max_lines = 10          # boîte fixe seulement
 ```
 
@@ -206,6 +207,7 @@ Tous les raccourcis se changent dans la section `[keybindings]` (voir [`[keybind
 | `autocomplete` | `"popup"` | `"popup"` (menu) ou `"inline"` (suggestion grisée) |
 | `syntax_highlight` | `true` | Couleurs pendant la frappe ; commande introuvable en rouge |
 | `position` | `"fixed"` | `"fixed"` ou `"floating"` (voir [Boîte de saisie](#boîte-de-saisie--fixe-ou-flottante)) |
+| `min_lines` | `1` | Hauteur de la boîte fixe, en lignes, quand la commande est courte |
 | `max_lines` | `10` | Lignes visibles dans la boîte fixe avant qu'elle défile |
 | `history_size` | `5000` | Commandes gardées dans l'historique |
 | `program_completion` | `true` | Dans ssh, python… : Tab et ↑ passent la main au programme. `false` : Tab indente et ↑ reste dans la boîte |
