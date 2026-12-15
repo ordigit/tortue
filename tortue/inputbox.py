@@ -96,9 +96,7 @@ class InputBox(Gtk.Box):
         if self.floating:
             lock.set_no_show_all(True)
         # invisible_char par la méthode : le PyGObject récent (Fedora) refuse une chaîne dans le constructeur
-        self.pw = Gtk.Entry(visibility=False, has_frame=False,
-                            placeholder_text="Entrée pour valider (jamais conservé)" if self.floating
-                            else "Mot de passe — Entrée pour valider (jamais conservé)")
+        self.pw = Gtk.Entry(visibility=False, has_frame=False)
         self.pw.set_invisible_char("●")
         self.pw.set_input_purpose(Gtk.InputPurpose.PASSWORD)
         self.pw.get_style_context().add_class("tortue-password")
